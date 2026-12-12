@@ -1,0 +1,21 @@
+# Save in your GitHub repo as: .github/workflows/daily-scan.yml
+# Add a repo secret named NTFY_TOPIC (Settings > Secrets and variables > Actions).
+name: daily-scan
+
+on:
+  schedule:
+    - cron: "30 21 * * 1-5"   # weekdays 21:30 UTC, after the US close in both EST and EDT
+  workflow_dispatch:           # lets you run it manually from the GitHub app
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance pandas numpy vaderSentiment
+      - run: python signal_scanner.py
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
