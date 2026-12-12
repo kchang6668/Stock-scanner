@@ -1,8 +1,9 @@
 """
 Signal scanner: EMA 20/50/100/200 + ADX + RSI + volume + news, with a minimum
-reward:risk filter. It does NOT place trades. It sends setups to your iPhone
-as push notifications via ntfy, and you place the order yourself in Wealthsimple.
-Works with US and Canadian tickers (use the .TO suffix for TSX, e.g. SHOP.TO).
+reward:risk filter and a pre-breakout coil detector. It does NOT place trades. 
+It sends setups to your iPhone as push notifications via ntfy, and you place 
+the order yourself in Wealthsimple. Works with US and Canadian tickers (use 
+the .TO suffix for TSX, e.g. SHOP.TO).
 
 Setup:
     pip install yfinance pandas numpy vaderSentiment
@@ -30,9 +31,13 @@ NEWS_HOURS = 48
 
 # Market regime & trend-strength filters
 MARKET_SYMBOL = "QQQ"          # set to None to disable broad-market filter
-REQUIRE_MARKET_UPTREND = False  # require MARKET_SYMBOL close > its 200-day EMA for BUY signals
+REQUIRE_MARKET_UPTREND = False # True = require MARKET_SYMBOL > 200 EMA for BUY signals
 ADX_PERIOD = 14
 MIN_ADX = 20.0                 # require ADX >= this for BUY signals (filters out flat chop)
+
+# Pre-breakout "coil" watch parameters
+PROXIMITY_PCT = 0.03           # within 3% of 60-day resistance
+ATR_CONTRACTION = 0.85         # current 14-day ATR is <= 85% of its 20-day average (tightening range)
 
 MIN_RR = 2.0                   # skip setups below this
 ATR_PERIOD = 14
@@ -91,8 +96,20 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
     prev_c = df["close"].shift(1)
     tr = pd.concat([df["high"] - df["low"], (df["high"] - prev_c).abs(), (df["low"] - prev_c).abs()], axis=1).max(axis=1)
     df["atr"] = tr.ewm(alpha=1 / ATR_PERIOD, adjust=False).mean()
+    df["atr_avg20"] = df["atr"].rolling(20).mean()
 
     resistance = df["high"].rolling(RESISTANCE_DAYS).max().shift(1)
+    df["resistance"] = resistance
+    df["dist_to_res"] = (resistance - df["close"]) / resistance
+    
+    # Pre-breakout coil: close is below resistance (within PROXIMITY_PCT), above 50 EMA, and ATR is tightening
+    df["is_coil"] = (
+        (df["close"] < resistance)
+        & (df["dist_to_res"] <= PROXIMITY_PCT)
+        & (df["close"] > df["ema50"])
+        & (df["atr"] <= df["atr_avg20"] * ATR_CONTRACTION)
+    )
+
     df["stop"] = df["close"] - ATR_STOP_MULT * df["atr"]
     df["target"] = np.where(df["close"] >= resistance, df["close"] + BREAKOUT_ATR_MULT * df["atr"], resistance)
     df["rr"] = (df["target"] - df["close"]) / (df["close"] - df["stop"]).replace(0, np.nan)
@@ -223,6 +240,9 @@ def analyze(symbol: str, raw: pd.DataFrame, news: float = 0.0) -> dict | None:
         target=last["target"],
         rr=last["rr"],
         shares=shares,
+        is_coil=bool(last["is_coil"]),
+        resistance=last["resistance"],
+        dist_to_res=last["dist_to_res"],
     )
 
 
@@ -231,6 +251,14 @@ def format_buy(a: dict) -> str:
         f"BUY {a['symbol']} ~{a['close']:.2f} | stop {a['stop']:.2f} | target {a['target']:.2f} | "
         f"R:R {a['rr']:.1f} ({rr_tier(a['rr'])}) | ~{a['shares']} sh | score {a['total']:.0f} "
         f"(ADX {a['adx']:.0f}, RSI {a['rsi']:.0f}, vol x{a['vol_ratio']:.1f})"
+    )
+
+
+def format_coil(a: dict) -> str:
+    pct = a["dist_to_res"] * 100
+    return (
+        f"WATCH (Coil) {a['symbol']} ~{a['close']:.2f} | {pct:.1f}% below {a['resistance']:.2f} res | "
+        f"score {a['total']:.0f} (ADX {a['adx']:.0f}, RSI {a['rsi']:.0f})"
     )
 
 
@@ -248,7 +276,7 @@ def notify(title: str, body: str, high: bool = False):
 
 
 def scan():
-    buys, sells, notes = [], [], []
+    buys, sells, coils, notes = [], [], [], []
     mkt_ok = is_market_uptrend()
     if MARKET_SYMBOL and REQUIRE_MARKET_UPTREND and not mkt_ok:
         notes.append(f"Market filter: {MARKET_SYMBOL} below 200 EMA (BUY signals suppressed)")
@@ -265,10 +293,11 @@ def scan():
             notes.append(f"{sym}: not enough history")
             continue
 
+        coil_tag = " [COIL]" if a["is_coil"] else ""
         print(
             f"{sym:<8}{a['close']:>9.2f} ADX {a['adx']:>2.0f} RSI {a['rsi']:>3.0f} "
             f"tech {a['tech']:>2.0f} news {a['news']:>2.0f} total {a['total']:>2.0f} "
-            f"R:R {a['rr']:.1f} ({n} headlines)"
+            f"R:R {a['rr']:.1f} ({n} headlines){coil_tag}"
         )
 
         if sym in HOLDINGS and a["total"] <= SELL_THRESHOLD:
@@ -282,14 +311,18 @@ def scan():
                 buys.append(a)
             else:
                 notes.append(f"{sym}: score {a['total']:.0f} skipped (R:R {a['rr']:.1f} < {MIN_RR} or 0 sh)")
+        
+        # Check for pre-breakout coil if it wasn't already triggered as a full BUY
+        if sym not in HOLDINGS and a["is_coil"] and a not in buys:
+            coils.append(format_coil(a))
 
-    lines = [format_buy(a) for a in sorted(buys, key=lambda x: -x["rr"])] + sells
+    lines = [format_buy(a) for a in sorted(buys, key=lambda x: -x["rr"])] + sells + coils
     if lines:
         body = "\n".join(lines) + "\n\nPlace at the next open in Wealthsimple. Set your stop. Alerts only, not advice."
         print("\n" + body)
-        notify(f"{len(lines)} setup(s) today", body, high=any(a["rr"] >= 3 for a in buys) or bool(sells))
+        notify(f"{len(buys) + len(sells)} setup(s), {len(coils)} watch", body, high=any(a["rr"] >= 3 for a in buys) or bool(sells))
     else:
-        body = "No setups meet the rules today." + ("\n" + "\n".join(notes) if notes else "")
+        body = "No setups or coils meet the rules today." + ("\n" + "\n".join(notes) if notes else "")
         print("\n" + body)
         if SEND_EMPTY:
             notify("No setups today", body)
