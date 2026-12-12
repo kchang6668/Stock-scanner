@@ -29,8 +29,8 @@ SELL_THRESHOLD = -2            # total score <= this on a holding -> sell alert
 NEWS_HOURS = 48
 
 # Market regime & trend-strength filters
-MARKET_SYMBOL = "SPY"          # set to None to disable broad-market filter
-REQUIRE_MARKET_UPTREND = True  # require MARKET_SYMBOL close > its 200-day EMA for BUY signals
+MARKET_SYMBOL = "QQQ"          # set to None to disable broad-market filter
+REQUIRE_MARKET_UPTREND = False  # require MARKET_SYMBOL close > its 200-day EMA for BUY signals
 ADX_PERIOD = 14
 MIN_ADX = 20.0                 # require ADX >= this for BUY signals (filters out flat chop)
 
