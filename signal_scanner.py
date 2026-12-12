@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 
 # ----------------------------- CONFIG ---------------------------------
-WATCHLIST = ["AAPL", "MSFT", "NVDA", "SPY", "SHOP.TO", "RY.TO"]
+WATCHLIST = ["AAPL", "MSFT", "NVDA", "AVGO", "MRNA", "CBRS", "SNDK", "MU", "AMD", "INTC", "TSLA", "NFLX", "HOOD", "SEZL"]
 HOLDINGS = []                  # tickers you own now -> you get SELL alerts for these
 BUY_THRESHOLD = 3              # total score >= this -> candidate
 SELL_THRESHOLD = -2            # total score <= this on a holding -> sell alert
