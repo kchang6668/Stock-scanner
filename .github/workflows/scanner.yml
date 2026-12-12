@@ -4,7 +4,8 @@ on:
   schedule:
     # 21:20 UTC = 1:20 PM PST / 4:20 PM EST (Monday-Friday)
     # Note: During Daylight Saving Time (PDT/EDT), 20:20 UTC = 1:20 PM PDT / 4:20 PM EDT
-    - cron: "20 21 * * 1-5" plus "0 3 * * 1"
+    - cron: "20 21 * * 1-5"
+    - cron: "0 3 * * 1"
   workflow_dispatch:
 
 jobs:
