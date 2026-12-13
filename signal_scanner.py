@@ -86,12 +86,22 @@ def get_universe(mode: str) -> list[str]:
     mode = mode.lower()
     if mode == "watchlist":
         return WATCHLIST
+    def read_wiki_tables(url: str) -> list[pd.DataFrame]:
+        import io
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"},
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            html = resp.read().decode("utf-8", errors="ignore")
+        return pd.read_html(io.StringIO(html))
+
     try:
         if mode == "sp500":
-            tables = pd.read_html("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies")
+            tables = read_wiki_tables("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies")
             return tables[0]["Symbol"].str.replace(".", "-", regex=False).tolist()
         if mode == "nasdaq100":
-            tables = pd.read_html("https://en.wikipedia.org/wiki/Nasdaq-100")
+            tables = read_wiki_tables("https://en.wikipedia.org/wiki/Nasdaq-100")
             for t in tables:
                 for col in ("Ticker", "Symbol"):
                     if col in t.columns and len(t) >= 95:
