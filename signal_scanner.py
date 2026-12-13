@@ -1,23 +1,17 @@
 """
-Signal scanner v2: confirmed-uptrend pullbacks (TREND) + pre-breakout coils (COIL).
+Signal scanner v3: confirmed-uptrend momentum/pullbacks (TREND) + pre-breakout coils (COIL).
 Does NOT place trades. Sends alerts to your iPhone via ntfy; you place orders in
 Wealthsimple. US tickers plain, TSX with .TO (e.g. SHOP.TO). Needs Python 3.10+.
 
 Setup:
-    pip install yfinance pandas numpy vaderSentiment
+    pip install yfinance pandas numpy vaderSentiment lxml html5lib
     Install the free "ntfy" iPhone app, subscribe to a secret topic, then:
     export NTFY_TOPIC="your-secret-topic-name"
 
 Usage (run after the close; orders are for the next session):
-    python signal_scanner.py             # scan and push alerts
-    python signal_scanner.py --backtest  # test TREND + COIL rules (technicals only)
-
-Two setup types:
-  TREND  Confirmed uptrend (EMA stack + ADX + score). Buy at next open.
-  COIL   Pre-breakout. Uptrend intact, price within 3% of 60-day high, volatility
-         and volume contracting, tight 10-day range. You place a BUY-STOP just
-         above resistance so you only get filled if the breakout actually happens.
-         Stop sits under the coil low. Valid for COIL_VALID_DAYS sessions.
+    python signal_scanner.py                  # scan WATCHLIST and push alerts
+    python signal_scanner.py --backtest       # backtest WATCHLIST
+    python signal_scanner.py --universe sp500 # backtest/scan broad S&P 500 universe
 """
 import argparse
 import os
@@ -37,26 +31,32 @@ NEWS_HOURS = 48
 WARMUP = 200                   # bars ignored while EMAs/ADX stabilize
 MIN_BARS = 260                 # skip tickers with less history than this
 
+# Broad universe & point-in-time liquidity filters (eliminates selection bias)
+DEFAULT_UNIVERSE = "watchlist" # "watchlist", "sp500", or "nasdaq100"
+MIN_PRICE = 10.0               # point-in-time prior close >= $10
+MIN_DOLLAR_VOL_20D = 50_000_000 # point-in-time 20d avg dollar volume >= $50M
+
 MARKET_SYMBOL = "QQQ"
 REQUIRE_MARKET_UPTREND = False # True = suppress ALL buys when MARKET_SYMBOL < 200 EMA
 ADX_PERIOD = 14
 MIN_ADX = 20.0                 # TREND needs ADX >= this
 
 # TREND risk/reward
-MIN_RR = 2.0
+MIN_RR = 1.75                  # lowered slightly since trail lets winners run
 ATR_PERIOD = 14
 ATR_STOP_MULT = 1.5
 RESISTANCE_DAYS = 60
-BREAKOUT_ATR_MULT = 4.0
+BREAKOUT_ATR_MULT = 3.5        # projected breakout room when near 60d highs
+NEAR_HIGH_ATR = 1.5            # treat as breakout candidate if within 1.5 ATR of 60d high
 MAX_CHASE_ATR = 0.5            # skip TREND buy if next open > close + 0.5 ATR
 
-# COIL (pre-breakout) parameters
-PROXIMITY_PCT = 0.03           # within 3% of 60-day high
-ATR_CONTRACTION = 0.85         # ATR <= 85% of its 20-day average
-VOL_DRYUP = 0.85               # 5-day avg volume <= 85% of 20-day avg
+# COIL (pre-breakout) parameters - relaxed to capture genuine tight bases
+PROXIMITY_PCT = 0.04           # within 4% of 60-day high
+ATR_CONTRACTION = 0.95         # ATR <= 95% of its 20-day average
+VOL_DRYUP = 0.95               # 5-day avg volume <= 95% of 20-day avg
 COIL_RANGE_DAYS = 10
-COIL_RANGE_ATR = 3.0           # 10-day high-low range <= 3 ATR (tight base)
-COIL_MIN_ADX = 15.0            # lower than TREND: coils form when trend is pausing
+COIL_RANGE_ATR = 3.5           # 10-day high-low range <= 3.5 ATR (tight base)
+COIL_MIN_ADX = 10.0            # ADX naturally dips during tight consolidations
 COIL_RSI_MIN, COIL_RSI_MAX = 45, 70
 COIL_TRIGGER_BUFFER = 0.001    # buy-stop 0.1% above resistance
 COIL_STOP_ATR_BUFFER = 0.5     # stop = coil low - 0.5 ATR
@@ -78,6 +78,27 @@ SLIPPAGE_BPS = 5.0
 FEE_PER_TRADE = 0.0
 SEND_EMPTY = True
 # -----------------------------------------------------------------------
+
+
+# ------------------------- UNIVERSE LOADER ----------------------------
+def get_universe(mode: str) -> list[str]:
+    """Fetch broad index constituents to reduce watchlist selection bias."""
+    mode = mode.lower()
+    if mode == "watchlist":
+        return WATCHLIST
+    try:
+        if mode == "sp500":
+            tables = pd.read_html("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies")
+            return tables[0]["Symbol"].str.replace(".", "-", regex=False).tolist()
+        if mode == "nasdaq100":
+            tables = pd.read_html("https://en.wikipedia.org/wiki/Nasdaq-100")
+            for t in tables:
+                for col in ("Ticker", "Symbol"):
+                    if col in t.columns and len(t) >= 95:
+                        return t[col].str.replace(".", "-", regex=False).tolist()
+    except Exception as exc:
+        print(f"Universe fetch failed ({mode}: {exc}), falling back to WATCHLIST.")
+    return WATCHLIST
 
 
 # ------------------------- INDICATORS --------------------------------
@@ -113,6 +134,10 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
     df["vol_avg20"] = df["volume"].rolling(20).mean()
     df["vol_avg5"] = df["volume"].rolling(5).mean()
     df["vol_ratio"] = df["volume"] / df["vol_avg20"]
+    df["dollar_vol20"] = (df["close"] * df["volume"]).rolling(20).mean()
+
+    # Point-in-time liquidity flag (strictly causal up to bar i)
+    df["liquid"] = (df["close"] >= MIN_PRICE) & (df["dollar_vol20"] >= MIN_DOLLAR_VOL_20D)
 
     prev_c = df["close"].shift(1)
     tr = pd.concat([df["high"] - df["low"], (df["high"] - prev_c).abs(), (df["low"] - prev_c).abs()], axis=1).max(axis=1)
@@ -123,9 +148,10 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
     df["resistance"] = res
     df["dist_to_res"] = (res - df["close"]) / res
 
-    # TREND plan
+    # TREND plan: if already at or within NEAR_HIGH_ATR of 60d high, project breakout room
     df["stop"] = df["close"] - ATR_STOP_MULT * df["atr"]
-    df["target"] = np.where(df["close"] >= res, df["close"] + BREAKOUT_ATR_MULT * df["atr"], res)
+    near_or_above_res = df["close"] >= (res - NEAR_HIGH_ATR * df["atr"])
+    df["target"] = np.where(near_or_above_res, df["close"] + BREAKOUT_ATR_MULT * df["atr"], res)
     df["rr"] = (df["target"] - df["close"]) / (df["close"] - df["stop"]).replace(0, np.nan)
 
     # COIL: uptrend intact + near resistance + volatility/volume/range contraction
@@ -137,6 +163,7 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
     )
     df["is_coil"] = (
         uptrend
+        & df["liquid"]
         & (df["close"] < res) & (df["dist_to_res"] <= PROXIMITY_PCT)
         & (df["atr"] <= df["atr_avg20"] * ATR_CONTRACTION)
         & (df["vol_avg5"] <= df["vol_avg20"] * VOL_DRYUP)
@@ -157,8 +184,11 @@ def technical_score(df: pd.DataFrame) -> pd.Series:
     bull = (c > df["ema20"]) & (df["ema20"] > df["ema50"]) & (df["ema50"] > df["ema100"]) & (df["ema100"] > df["ema200"])
     bear = (c < df["ema20"]) & (df["ema20"] < df["ema50"]) & (df["ema50"] < df["ema100"]) & (df["ema100"] < df["ema200"])
     trend = np.select([bull, bear, c > df["ema200"]], [2, -2, 1], default=-1)
+
     pullback_buy = (c > df["ema200"]) & (df["rsi"].between(40, 55))
-    rsi_s = np.select([df["rsi"] > 75, df["rsi"] < 30, pullback_buy], [-1, 1, 1], default=0)
+    momentum_cont = bull & (df["adx"] >= MIN_ADX) & (df["rsi"].between(55, 68))
+    rsi_s = np.select([df["rsi"] > 75, df["rsi"] < 30, pullback_buy | momentum_cont], [-1, 1, 1], default=0)
+
     spike = df["vol_ratio"] > 1.5
     vol_s = np.where(spike, np.where(c > c.shift(1), 1, -1), 0)
     score = pd.Series(trend + rsi_s + vol_s, index=df.index)
@@ -167,7 +197,7 @@ def technical_score(df: pd.DataFrame) -> pd.Series:
 
 
 def rr_tier(rr: float) -> str:
-    return "4R+" if rr >= 4 else "3R+" if rr >= 3 else "2R+"
+    return "4R+" if rr >= 4 else "3R+" if rr >= 3 else "2R+" if rr >= 2 else "1.75R+"
 
 
 # --------------------------- DATA / NEWS ------------------------------
@@ -175,6 +205,8 @@ def fetch(symbol: str, partial_ok: bool = False) -> pd.DataFrame:
     import yfinance as yf
 
     df = yf.Ticker(symbol).history(period="3y", interval="1d", auto_adjust=True)
+    if df.empty:
+        return df
     df = df.rename(columns=str.lower)[["open", "high", "low", "close", "volume"]].dropna()
     if not partial_ok and not df.empty:
         now = datetime.now(ZoneInfo("America/New_York"))  # NYSE and TSX share hours
@@ -257,7 +289,7 @@ def analyze(symbol: str, raw: pd.DataFrame, news: float = 0.0) -> dict | None:
     is_coil = bool(last["is_coil"])
     return dict(
         symbol=symbol, close=last["close"], rsi=last["rsi"], adx=last["adx"], vol_ratio=last["vol_ratio"],
-        tech=tech, news=news, total=tech + news,
+        liquid=bool(last["liquid"]), tech=tech, news=news, total=tech + news,
         stop=last["stop"], target=last["target"], rr=last["rr"],
         shares=size(last["close"], last["stop"]),
         max_entry=last["close"] + MAX_CHASE_ATR * last["atr"],
@@ -299,16 +331,17 @@ def notify(title: str, body: str, high: bool = False):
         print(f"(push failed: {exc})")
 
 
-def scan():
+def scan(universe_mode: str = DEFAULT_UNIVERSE):
     buys, sells, coils, notes = [], [], [], []
     mkt_ok = is_market_uptrend()
     if MARKET_SYMBOL and REQUIRE_MARKET_UPTREND and not mkt_ok:
         notes.append(f"Market filter: {MARKET_SYMBOL} below 200 EMA (buys suppressed)")
 
-    for sym in dict.fromkeys(WATCHLIST + HOLDINGS):
+    symbols = dict.fromkeys(get_universe(universe_mode) + HOLDINGS)
+    for sym in symbols:
         try:
             raw = fetch(sym)
-            news, n = news_score(sym)
+            news, n = news_score(sym) if universe_mode == "watchlist" else (0.0, 0)
             a = analyze(sym, raw, news)
         except Exception as exc:
             notes.append(f"{sym}: data error ({exc})")
@@ -317,19 +350,19 @@ def scan():
             notes.append(f"{sym}: not enough history (<{MIN_BARS} bars)")
             continue
 
-        print(f"{sym:<8}{a['close']:>9.2f} ADX {a['adx']:>2.0f} RSI {a['rsi']:>3.0f} tech {a['tech']:>2.0f} "
-              f"news {a['news']:>2.0f} total {a['total']:>2.0f} R:R {a['rr']:.1f} ({n} headlines)"
-              f"{' [COIL]' if a['is_coil'] else ''}")
+        if universe_mode == "watchlist":
+            print(f"{sym:<8}{a['close']:>9.2f} ADX {a['adx']:>2.0f} RSI {a['rsi']:>3.0f} tech {a['tech']:>2.0f} "
+                  f"news {a['news']:>2.0f} total {a['total']:>2.0f} R:R {a['rr']:.1f} ({n} headlines)"
+                  f"{' [COIL]' if a['is_coil'] else ''}")
 
         held = sym in HOLDINGS
         if held and a["total"] <= SELL_THRESHOLD:
             sells.append(f"SELL {sym} ~{a['close']:.2f} | score {a['total']:.0f}")
             continue
-        if held:
+        if held or not a["liquid"]:
             continue
 
         trend_buy = False
-        # News can only veto a technical signal, never create one (matches the backtest).
         if a["tech"] >= BUY_THRESHOLD and a["total"] >= BUY_THRESHOLD:
             if not mkt_ok:
                 notes.append(f"{sym}: trend signal skipped ({MARKET_SYMBOL} below 200 EMA)")
@@ -359,7 +392,7 @@ def scan():
         notify(f"{len(buys)} trend, {len(coils)} coil, {len(sells)} sell", body,
                high=any(a["rr"] >= 3 for a in buys) or bool(sells) or bool(coils))
     else:
-        body = "No setups or coils meet the rules today." + ("\n" + "\n".join(notes) if notes else "")
+        body = "No setups or coils meet the rules today." + ("\n" + "\n".join(notes[:15]) if notes else "")
         print("\n" + body)
         if SEND_EMPTY:
             notify("No setups today", body)
@@ -377,6 +410,7 @@ def simulate(raw: pd.DataFrame):
     o, h, l, c = (df[k].values for k in ("open", "high", "low", "close"))
     score, adx_v, stp, tgt, rr, atr = (df[k].values for k in ("score", "adx", "stop", "target", "rr", "atr"))
     coil, ctrig, cstop, ctgt = (df[k].values for k in ("is_coil", "coil_trigger", "coil_stop", "coil_target"))
+    liq = df["liquid"].values
     slip = SLIPPAGE_BPS / 10000.0
 
     trades, pos, pending = [], None, None
@@ -385,7 +419,7 @@ def simulate(raw: pd.DataFrame):
 
         if pos is None:
             trend_ok = (
-                score[p] >= BUY_THRESHOLD and adx_v[p] >= MIN_ADX and rr[p] >= MIN_RR
+                liq[p] and score[p] >= BUY_THRESHOLD and adx_v[p] >= MIN_ADX and rr[p] >= MIN_RR
                 and stp[p] < o[i] < tgt[p] and o[i] <= c[p] + MAX_CHASE_ATR * atr[p]
             )
             if trend_ok:
@@ -434,38 +468,61 @@ def simulate(raw: pd.DataFrame):
     return trades, df
 
 
-def backtest():
-    print(f"MIN_RR={MIN_RR}, MIN_ADX={MIN_ADX}, risk {BACKTEST_RISK_PCT:.0%}/trade, slippage={SLIPPAGE_BPS}bps")
-    print("Technicals only (no news). Watchlist is hindsight-biased; test a broad universe too.\n")
-    print(f"{'Symbol':<8}{'T#':>4}{'TavgR':>7}{'C#':>4}{'CavgR':>7}{'Win%':>6}{'Strat':>8}{'B&H':>8}")
+def backtest(universe_mode: str = DEFAULT_UNIVERSE):
+    symbols = get_universe(universe_mode)
+    print(f"Universe={universe_mode} ({len(symbols)} symbols) | MIN_RR={MIN_RR}, MIN_ADX={MIN_ADX}, "
+          f"risk {BACKTEST_RISK_PCT:.0%}/trade, slippage={SLIPPAGE_BPS}bps")
+    print("Technicals only (no news). Note: current index lists still carry survivorship bias.\n")
+    if universe_mode == "watchlist":
+        print(f"{'Symbol':<8}{'T#':>4}{'TavgR':>7}{'C#':>4}{'CavgR':>7}{'Win%':>6}{'Strat':>8}{'B&H':>8}")
+
     allr = {"trend": [], "coil": []}
-    for sym in WATCHLIST:
+    tested = 0
+    for sym in symbols:
         try:
-            trades, df = simulate(fetch(sym))
+            raw = fetch(sym)
+            if len(raw) < MIN_BARS:
+                if universe_mode == "watchlist":
+                    print(f"{sym:<8} skipped (<{MIN_BARS} bars)")
+                continue
+            trades, df = simulate(raw)
         except Exception as exc:
-            print(f"{sym:<8} error: {exc}")
+            if universe_mode == "watchlist":
+                print(f"{sym:<8} error: {exc}")
             continue
+
         valid = df["score"].dropna()
-        hold = df["close"].iloc[-1] / df["close"].loc[valid.index[0]] - 1 if len(valid) else float("nan")
+        if valid.empty:
+            continue
+        tested += 1
+        hold = df["close"].iloc[-1] / df["close"].loc[valid.index[0]] - 1
         tr = [r for k, r in trades if k == "trend"]
         cr = [r for k, r in trades if k == "coil"]
         allr["trend"] += tr
         allr["coil"] += cr
-        if not trades:
-            print(f"{sym:<8}{0:>4}{'-':>7}{0:>4}{'-':>7}{'-':>6}{'-':>8}{hold:>8.0%}")
-            continue
-        arr = np.array([r for _, r in trades])
-        eq = np.prod(1 + BACKTEST_RISK_PCT * arr) - 1
-        f = lambda x: f"{np.mean(x):.2f}" if x else "-"
-        print(f"{sym:<8}{len(tr):>4}{f(tr):>7}{len(cr):>4}{f(cr):>7}{(arr > 0).mean():>6.0%}{eq:>8.0%}{hold:>8.0%}")
+
+        if universe_mode == "watchlist":
+            if not trades:
+                print(f"{sym:<8}{0:>4}{'-':>7}{0:>4}{'-':>7}{'-':>6}{'-':>8}{hold:>8.0%}")
+                continue
+            arr = np.array([r for _, r in trades])
+            eq = np.prod(1 + BACKTEST_RISK_PCT * arr) - 1
+            f = lambda x: f"{np.mean(x):.2f}" if x else "-"
+            print(f"{sym:<8}{len(tr):>4}{f(tr):>7}{len(cr):>4}{f(cr):>7}{(arr > 0).mean():>6.0%}{eq:>8.0%}{hold:>8.0%}")
+
+    print(f"\nTested {tested} symbols with >= {MIN_BARS} bars:")
     for k, v in allr.items():
         if v:
-            print(f"\n{k.upper()} total: {len(v)} trades, avg {np.mean(v):.2f}R, win {np.mean(np.array(v) > 0):.0%}")
-    print("\nFew trades = weak statistics. Past results don't predict future ones.")
+            arr = np.array(v)
+            print(f"{k.upper():<6} total: {len(v)} trades, avg {np.mean(arr):.2f}R, "
+                  f"win {(arr > 0).mean():.0%}, profit factor {arr[arr > 0].sum() / abs(arr[arr < 0].sum()):.2f}"
+                  if (arr < 0).any() else f"{k.upper():<6} total: {len(v)} trades, avg {np.mean(arr):.2f}R, win 100%")
+    print("\nPast results don't predict future ones.")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--backtest", action="store_true")
+    ap.add_argument("--universe", choices=["watchlist", "sp500", "nasdaq100"], default=DEFAULT_UNIVERSE)
     args = ap.parse_args()
-    backtest() if args.backtest else scan()
+    backtest(args.universe) if args.backtest else scan(args.universe)
