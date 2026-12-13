@@ -89,8 +89,7 @@ def get_universe(mode: str) -> list[str]:
     try:
         if mode == "sp500":
             tables = pd.read_html("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies")
-            syms = tables[0]["Symbol"].str.replace(".", "-", regex=False).tolist()
-            return syms
+            return tables[0]["Symbol"].str.replace(".", "-", regex=False).tolist()
         if mode == "nasdaq100":
             tables = pd.read_html("https://en.wikipedia.org/wiki/Nasdaq-100")
             for t in tables:
@@ -186,7 +185,6 @@ def technical_score(df: pd.DataFrame) -> pd.Series:
     bear = (c < df["ema20"]) & (df["ema20"] < df["ema50"]) & (df["ema50"] < df["ema100"]) & (df["ema100"] < df["ema200"])
     trend = np.select([bull, bear, c > df["ema200"]], [2, -2, 1], default=-1)
 
-    # Reward both healthy pullbacks (40-55 RSI) AND sustained trend momentum (55-68 RSI when stacked & ADX >= 20)
     pullback_buy = (c > df["ema200"]) & (df["rsi"].between(40, 55))
     momentum_cont = bull & (df["adx"] >= MIN_ADX) & (df["rsi"].between(55, 68))
     rsi_s = np.select([df["rsi"] > 75, df["rsi"] < 30, pullback_buy | momentum_cont], [-1, 1, 1], default=0)
@@ -389,20 +387,13 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
     lines = ([format_buy(a) for a in sorted(buys, key=lambda x: -x["rr"])] + sells
              + [format_coil(a) for a in sorted(coils, key=lambda x: x["dist_to_res"])])
     if lines:
-        body = "
-".join(lines) + "
-
-Place orders for the next session and set your stop. Alerts only, not advice."
-        print("
-" + body)
+        body = "\n".join(lines) + "\n\nPlace orders for the next session and set your stop. Alerts only, not advice."
+        print("\n" + body)
         notify(f"{len(buys)} trend, {len(coils)} coil, {len(sells)} sell", body,
                high=any(a["rr"] >= 3 for a in buys) or bool(sells) or bool(coils))
     else:
-        body = "No setups or coils meet the rules today." + ("
-" + "
-".join(notes[:15]) if notes else "")
-        print("
-" + body)
+        body = "No setups or coils meet the rules today." + ("\n" + "\n".join(notes[:15]) if notes else "")
+        print("\n" + body)
         if SEND_EMPTY:
             notify("No setups today", body)
 
@@ -481,8 +472,7 @@ def backtest(universe_mode: str = DEFAULT_UNIVERSE):
     symbols = get_universe(universe_mode)
     print(f"Universe={universe_mode} ({len(symbols)} symbols) | MIN_RR={MIN_RR}, MIN_ADX={MIN_ADX}, "
           f"risk {BACKTEST_RISK_PCT:.0%}/trade, slippage={SLIPPAGE_BPS}bps")
-    print("Technicals only (no news). Note: current index lists still carry survivorship bias.
-")
+    print("Technicals only (no news). Note: current index lists still carry survivorship bias.\n")
     if universe_mode == "watchlist":
         print(f"{'Symbol':<8}{'T#':>4}{'TavgR':>7}{'C#':>4}{'CavgR':>7}{'Win%':>6}{'Strat':>8}{'B&H':>8}")
 
@@ -520,16 +510,14 @@ def backtest(universe_mode: str = DEFAULT_UNIVERSE):
             f = lambda x: f"{np.mean(x):.2f}" if x else "-"
             print(f"{sym:<8}{len(tr):>4}{f(tr):>7}{len(cr):>4}{f(cr):>7}{(arr > 0).mean():>6.0%}{eq:>8.0%}{hold:>8.0%}")
 
-    print(f"
-Tested {tested} symbols with >= {MIN_BARS} bars:")
+    print(f"\nTested {tested} symbols with >= {MIN_BARS} bars:")
     for k, v in allr.items():
         if v:
             arr = np.array(v)
             print(f"{k.upper():<6} total: {len(v)} trades, avg {np.mean(arr):.2f}R, "
                   f"win {(arr > 0).mean():.0%}, profit factor {arr[arr > 0].sum() / abs(arr[arr < 0].sum()):.2f}"
                   if (arr < 0).any() else f"{k.upper():<6} total: {len(v)} trades, avg {np.mean(arr):.2f}R, win 100%")
-    print("
-Past results don't predict future ones.")
+    print("\nPast results don't predict future ones.")
 
 
 if __name__ == "__main__":
