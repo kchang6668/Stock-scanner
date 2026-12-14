@@ -180,7 +180,29 @@ async function load(fromSetup = false) {
       Authorization: "Bearer " + token, Accept: "application/vnd.github.raw+json",
       "X-GitHub-Api-Version": "2022-11-28" } });
     if (r.status === 401) { localStorage.removeItem(K_TOKEN); showSetup(`GitHub didn't recognize that token (${token.length} characters, starts "${token.slice(0, 11)}"). It may be cut off or expired: regenerate it and use GitHub's copy button.`); return; }
-    if (r.status === 403 || r.status === 404) {
+    if (r.status === 404) {
+      // the file is missing until the first scan; check the token can see the repo at all
+      const rr = await fetch(`https://api.github.com/repos/${REPO}`, { cache: "no-store", headers: {
+        Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } });
+      if (rr.ok) {
+        if (!data) {
+          $("#nav").hidden = true;
+          $("#status").textContent = "Connected to " + REPO;
+          $("#main").replaceChildren(el("div", { class: "banner ok" }, el("b", {}, "Token works: connected"),
+            "No scan results yet. They appear after the next scan (weekdays 4:15 PM Eastern), or after you run "
+            + "the Signal Scanner workflow from the Actions tab. Tap Refresh afterwards."));
+        } else {
+          $("#status").textContent = "Results file not found; showing the last scan loaded";
+        }
+        return;
+      }
+      localStorage.removeItem(K_TOKEN);
+      showSetup(rr.status === 401
+        ? "GitHub didn't recognize that token. Regenerate it and use GitHub's copy button."
+        : `The token works but can't see ${REPO}. Edit the token: Repository access → Only select repositories → stock-scanner, and Contents → Read-only.`);
+      return;
+    }
+    if (r.status === 403) {
       const msg = r.status === 404
         ? "No scan results yet, or the token can't see the repo. Check it has Contents: Read-only on " + REPO + ". Results appear after the next scan."
         : "GitHub refused the request (rate limit or missing permission).";
