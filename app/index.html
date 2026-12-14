@@ -146,8 +146,12 @@ function showSetup(msg) {
     spellcheck: "false", placeholder: "github_pat_…" });
   const err = el("div", { class: "err" }, msg || "");
   const save = el("button", { class: "primary", onclick: async () => {
-    const t = input.value.trim();
+    const t = input.value.replace(/\s+/g, "");
     if (!t) return;
+    if (t.startsWith("github_pat_") && t.length !== 93) {
+      err.textContent = `That token is ${t.length} characters; a complete one has 93. Copy it again with GitHub's copy button.`;
+      return;
+    }
     localStorage.setItem(K_TOKEN, t);
     err.textContent = "Checking…";
     await load(true);
@@ -156,10 +160,12 @@ function showSetup(msg) {
     el("div", { class: "plan" },
       el("b", {}, "One-time setup: a read-only token"),
       el("ol", { class: "small" },
-        el("li", {}, "On GitHub: Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token."),
+        el("li", {}, "In Safari (not the GitHub app), open ",
+          el("a", { href: "https://github.com/settings/personal-access-tokens/new", target: "_blank", rel: "noopener",
+            style: "color:var(--blue)" }, "github.com/settings/personal-access-tokens/new"), "."),
         el("li", {}, "Repository access: Only select repositories → ", el("b", {}, REPO), "."),
         el("li", {}, "Permissions → Repository → Contents: ", el("b", {}, "Read-only"), ". Nothing else."),
-        el("li", {}, "Pick an expiry (up to a year), generate, copy it and paste it below.")),
+        el("li", {}, "Pick an expiry (up to a year), generate, tap GitHub's copy button next to the token, and paste it below.")),
       el("p", { class: "small" }, "The token is stored only on this device, in this browser. It is sent only to api.github.com.")),
     el("label", { for: "tok" }, "GitHub token"), input, el("div", { style: "margin-top:12px" }, save), err);
 }
@@ -173,7 +179,7 @@ async function load(fromSetup = false) {
     const r = await fetch(API, { cache: "no-store", headers: {
       Authorization: "Bearer " + token, Accept: "application/vnd.github.raw+json",
       "X-GitHub-Api-Version": "2022-11-28" } });
-    if (r.status === 401) { localStorage.removeItem(K_TOKEN); showSetup("GitHub rejected that token (expired or mistyped). Paste a new one."); return; }
+    if (r.status === 401) { localStorage.removeItem(K_TOKEN); showSetup(`GitHub didn't recognize that token (${token.length} characters, starts "${token.slice(0, 11)}"). It may be cut off or expired: regenerate it and use GitHub's copy button.`); return; }
     if (r.status === 403 || r.status === 404) {
       const msg = r.status === 404
         ? "No scan results yet, or the token can't see the repo. Check it has Contents: Read-only on " + REPO + ". Results appear after the next scan."
