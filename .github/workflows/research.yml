@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install yfinance pandas numpy lxml html5lib beautifulsoup4
+      - run: pip install yfinance pandas numpy lxml html5lib beautifulsoup4 scikit-learn
       # runs only the research scripts changed by this push
       - run: |
           for f in $(git diff --name-only HEAD~1 HEAD -- 'research/*.py'); do
