@@ -1,10 +1,26 @@
 {
   "alerts": {
+    "AER": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
     "BILL": {
       "date": "2026-12-14",
       "kind": "trend"
     },
     "CPA": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "EXLS": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "GMAB": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "GXO": {
       "date": "2026-12-14",
       "kind": "trend"
     },
@@ -20,7 +36,31 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "MIDD": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "NDAQ": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "OPCH": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "PAG": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "ROIV": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
     "RYTM": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "SAIC": {
       "date": "2026-12-14",
       "kind": "trend"
     },
