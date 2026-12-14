@@ -66,7 +66,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in state.json breakout_model.json latest_scan.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          for f in state.json breakout_model.json latest_scan.json track.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           git diff --cached --quiet && exit 0
           git commit -m "Update scanner state [skip ci]"
           for i in 1 2 3; do

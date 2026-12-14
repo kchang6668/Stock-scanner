@@ -56,6 +56,14 @@
   .list { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 14px; }
   .list p { margin: 10px 0; font-size: 14px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
   .list p:last-child { border: 0; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 10px; margin-top: 8px; }
+  .stats div { font-size: 12px; color: var(--muted); }
+  .stats div span { display: block; font-size: 17px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .pos { color: var(--green) !important; } .neg { color: var(--red) !important; }
+  .rec { display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line);
+    font-size: 14px; }
+  .rec:last-child { border: 0; }
+  .rec .r { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
   nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--card);
     border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 6; }
   nav[hidden] { display: none; }
@@ -95,6 +103,7 @@
   <button data-tab="buys" class="on"><span class="n" id="n-buys">0</span>Buys</button>
   <button data-tab="breakouts"><span class="n" id="n-breakouts">0</span>Breakouts</button>
   <button data-tab="positions"><span class="n" id="n-positions">0</span>Positions</button>
+  <button data-tab="results"><span class="n" id="n-results">–</span>Results</button>
   <button data-tab="info"><span class="n">i</span>Notes</button>
 </nav>
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
@@ -249,6 +258,8 @@ function render() {
   $("#n-buys").textContent = (data.buys || []).length;
   $("#n-breakouts").textContent = brk || (paused ? paused : 0);
   $("#n-positions").textContent = (data.position_alerts || []).length;
+  const tg = data.track && data.track.groups ? Object.values(data.track.groups) : [];
+  $("#n-results").textContent = tg.length ? tg.reduce((s, g) => s + g.closed, 0) : "–";
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
 
   const search = el("input", { class: "search", type: "search", placeholder: "Find a ticker",
@@ -276,6 +287,8 @@ function renderBody() {
       (data.more_breakouts || []).length ? section("Also qualified (not pushed)", data.more_breakouts, "") : null,
       (data.paused_breakouts || []).length ? section("Paused setups (information only)", data.paused_breakouts, "") : null,
     ];
+  } else if (tab === "results") {
+    kids = resultsView();
   } else if (tab === "positions") {
     const p = data.position_alerts || [];
     kids = [el("h2", {}, "Sell / raise stop"),
@@ -299,6 +312,69 @@ function renderBody() {
     ];
   }
   b.replaceChildren(...kids.flat(Infinity).filter(Boolean));
+}
+
+// ---------- live results ----------
+const signR = (v) => (v == null ? "–" : (v > 0 ? "+" : "") + Number(v).toFixed(2) + "R");
+function statBlock(title, g, bt) {
+  const cls = (v) => (v == null ? "" : v > 0 ? "pos" : v < 0 ? "neg" : "");
+  const cell = (label, value, c = "") => el("div", {}, label, el("span", { class: c }, value));
+  const few = g.closed < 30;
+  return el("div", { class: "card", style: "cursor:default" },
+    el("div", { class: "row" }, el("b", {}, title),
+      el("span", { class: "price" }, `${g.signals} signals · ${g.open} open · ${g.waiting} waiting`)),
+    el("div", { class: "stats" },
+      cell("Closed trades", g.closed),
+      cell("Win rate", g.win_rate == null ? "–" : pct(g.win_rate)),
+      cell("Avg per trade", signR(g.avg_r), cls(g.avg_r)),
+      cell("Total", g.total_r == null ? "–" : signR(g.total_r), cls(g.total_r)),
+      cell("Profit factor", g.pf == null ? "–" : fmt(g.pf, 2)),
+      cell("Reached +2R", g.hit_2r == null ? "–" : pct(g.hit_2r)),
+      cell("Filled", g.fill_rate == null ? "–" : pct(g.fill_rate))),
+    bt ? el("div", { class: "small", style: "margin-top:8px" },
+      `Backtest, last 3 years: win ${pct(bt.win_rate)}, avg ${signR(bt.avg_r)}, PF ${fmt(bt.pf, 2)}`
+      + (few && g.closed ? ` · only ${g.closed} closed so far, too few to compare (aim for 30+)` : "")) : null);
+}
+
+function resultsView() {
+  const t = data.track;
+  if (!t || !t.groups || !Object.keys(t.groups).length)
+    return [el("div", { class: "empty" }, "No live results yet. Every alert from now on is logged and replayed "
+      + "with the backtest's entry and exit rules; numbers appear here as trades fill and close.")];
+  const bt = t.backtest || {};
+  const out = [el("div", { class: "plan small" },
+    `Since ${t.since}: every alert is replayed with the backtest's rules (next-open entry or buy-stop, the alert's `
+    + "stop, 4 ATR trail after +1R, 40-session limit). These are the scanner's results, not your own trades.")];
+  out.push(el("h2", {}, "By signal type"));
+  for (const [k, g] of Object.entries(t.groups))
+    out.push(statBlock(k, g, k.startsWith("TREND") ? bt.trend : bt.coil));
+  if (t.trend_by_odds && Object.keys(t.trend_by_odds).length) {
+    out.push(el("h2", {}, "TREND by breakout odds (backtest: higher odds did better)"));
+    for (const [k, g] of Object.entries(t.trend_by_odds)) out.push(statBlock(k, g, null));
+  }
+  const cal = Object.entries(t.calibration || {}).filter(([, v]) => v);
+  if (cal.length) {
+    out.push(el("h2", {}, "Are the breakout odds right?"));
+    out.push(el("div", { class: "list" }, cal.map(([k, v]) => el("p", {},
+      `${k}: predicted ${pct(v.predicted)} would make a new 60-day high within 10 sessions; `
+      + `${pct(v.actual)} did (${v.n} signals)`))));
+  }
+  const recs = t.records || [];
+  if (recs.length) {
+    out.push(el("h2", {}, `Recent signals (${recs.length})`));
+    const label = { waiting: "waiting", open: "open", closed: "closed", expired: "no breakout", skipped: "not entered" };
+    out.push(el("div", { class: "list" }, recs.map((r) => {
+      const grp = r.group === "alert" ? "" : r.group === "paused" ? " · paused" : " · not pushed";
+      const why = r.status === "closed" ? ` · ${r.exit_reason} ${r.exit_date}` : r.reason ? ` · ${r.reason}` : "";
+      const rv = r.r == null ? "" : signR(r.r);
+      return el("div", { class: "rec" },
+        el("div", {}, el("b", {}, r.symbol), ` ${r.kind === "trend" ? "TREND" : "breakout"} ${r.signal_date}`,
+          el("div", { class: "small" }, `${label[r.status] || r.status}${grp}${why}`
+            + (r.p_fill != null ? ` · odds ${pct(r.p_fill)}` : ""))),
+        el("div", { class: "r " + (r.r > 0 ? "pos" : r.r < 0 ? "neg" : "") }, rv));
+    })));
+  }
+  return out;
 }
 
 function detail(s) {
