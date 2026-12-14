@@ -11,9 +11,9 @@ on:
         type: boolean
         default: false
       universe:
-        description: "Universe to use (watchlist, nasdaq100, sp500)"
+        description: "Universe to use (all, watchlist, nasdaq100, sp500)"
         type: string
-        default: "watchlist"
+        default: "all"
 
 permissions:
   contents: write   # lets the job commit state.json (alert cooldowns / last stop sent)
@@ -43,7 +43,7 @@ jobs:
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
-          UNIVERSE="${{ github.event.inputs.universe || 'watchlist' }}"
+          UNIVERSE="${{ github.event.inputs.universe || 'all' }}"
           if [ "${{ github.event.inputs.backtest }}" = "true" ]; then
             python signal_scanner.py --backtest --universe "$UNIVERSE"
           else
