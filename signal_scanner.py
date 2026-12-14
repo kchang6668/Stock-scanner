@@ -99,6 +99,16 @@ NTFY_MAX_BYTES = 3500          # ntfy's limit is ~4 KB per message; longer alert
 SEND_EMPTY = True
 MAX_BUY_ALERTS = 10            # per scan; the rest are listed by ticker only (matters for --universe all)
 MAX_COIL_ALERTS = 10
+
+# Earnings / short interest (research/extra_data_research.py, whole market, real exits, 2016-2026):
+#  - TREND buys with a report due within 12 sessions averaged +0.02R (vs +0.08R), and after a miss in
+#    the last 20 sessions -0.05R, so those are skipped.
+#  - Breakouts in lightly shorted stocks (days to cover < 2) averaged +0.24R (+0.44R in the last 3
+#    years) vs +0.10R overall, so they are listed first.
+EARNINGS_SKIP_SESSIONS = 12    # skip TREND buys with an earnings report in the next N sessions
+EARNINGS_MISS_SESSIONS = 20    # skip TREND buys within N sessions after an EPS miss
+LOW_DTC = 2.0                  # "lightly shorted": short interest < 2 days of average volume
+FINRA_SI = "https://api.finra.org/data/group/otcMarket/name/consolidatedShortInterest"
 # -----------------------------------------------------------------------
 
 
@@ -507,7 +517,8 @@ def analyze(symbol: str, df: pd.DataFrame, news: float = 0.0) -> dict | None:
         liquid=bool(last["liquid"]), tech=tech, news=news, total=tech + news,
         stop=stop, rr=last["rr"], broke=bool(last["broke"]),
         trend_ok=(not young) and bool(trend_signal(df).iloc[-1]) and (tech + news >= BUY_THRESHOLD),
-        young=young, bars=len(df),
+        young=young, bars=len(df), vol_avg20=float(last["vol_avg20"]) if pd.notna(last["vol_avg20"]) else 0.0,
+        asof=df.index[-1].date(),
         shares=size(close, stop), max_entry=close + MAX_CHASE_ATR * atr,
         arm=close + TRAIL_AFTER_R * (close - stop),
         is_coil=is_coil, resistance=last["resistance"], dist_to_res=last["dist_to_res"],
@@ -526,6 +537,7 @@ def format_buy(a: dict) -> str:
         f"{' | fresh breakout' if a['broke'] else ''}"
         + (f"\n  odds: new 60-day high within {bm.BO_WINDOW} sessions {a['odds']['p_fill']:.0%} | "
            f"+{bm.BO_TARGET_R:.0f}R after that {a['odds']['p_win']:.0%}" if a.get("odds") else "")
+        + event_line(a)
     )
 
 
@@ -541,6 +553,9 @@ def format_coil(a: dict) -> str:
     if o:
         lines.append(f"  odds: breaks out within {bm.BO_WINDOW} sessions {o['p_fill']:.0%} | "
                      f"then +{bm.BO_TARGET_R:.0f}R before the stop {o['p_win']:.0%}")
+    ev = event_line(a)
+    if ev:
+        lines.append(ev.lstrip("\n"))
     if a.get("young"):
         lines.append(f"  new listing ({a['bars']} days of history): no trend score, no odds, rules not backtested on it")
     return "\n".join(lines)
@@ -585,6 +600,108 @@ def check_holding(sym: str, h: dict, df: pd.DataFrame, news: float, state: dict)
 
 
 # ---------------------------- NOTIFY ----------------------------------
+def _sessions(a: date, b: date) -> int:
+    """Trading sessions (Mon-Fri) from a up to b: 1 = the session after a."""
+    return int(np.busday_count(a, b))
+
+
+def earnings_info(sym: str, asof: date) -> dict | None:
+    """Next / last earnings report as seen from the close of `asof` (Yahoo). None if unknown."""
+    try:
+        import yfinance as yf
+        e = yf.Ticker(sym).get_earnings_dates(limit=8)
+        if e is None or e.empty:
+            return None
+        out = {}
+        for when, row in e.iterrows():
+            when = pd.Timestamp(when)
+            when = when.tz_convert("America/New_York") if when.tzinfo else when
+            day = when.date()
+            if when.hour >= 16:  # after the close: the market reacts the next session
+                day = (pd.Timestamp(day) + pd.offsets.BDay(1)).date()
+            if day > asof:
+                if "next_day" not in out or day < out["next_day"]:
+                    out["next_day"], out["next_date"] = day, when.date()
+            elif "last_day" not in out or day > out["last_day"]:
+                out["last_day"], out["last_date"] = day, when.date()
+                sp = row.get("Surprise(%)")
+                out["surprise"] = float(sp) if pd.notna(sp) else None
+        if "next_day" in out:
+            out["to_next"] = _sessions(asof, out["next_day"])
+        if "last_day" in out:
+            out["since"] = _sessions(out["last_day"], asof)
+        return out
+    except Exception as exc:
+        print(f"  earnings unavailable for {sym}: {exc}")
+        return None
+
+
+def short_interest(symbols: list[str]) -> dict:
+    """Latest published short interest per symbol from FINRA: {sym: (shares short, settlement date)}."""
+    out = {}
+    names = {s.replace("-", "."): s for s in symbols}
+    since = (date.today() - timedelta(days=60)).isoformat()
+    for i in range(0, len(names), 50):
+        batch = list(names)[i:i + 50]
+        body = json.dumps({
+            "limit": 5000,
+            "fields": ["symbolCode", "settlementDate", "currentShortPositionQuantity"],
+            "domainFilters": [{"fieldName": "symbolCode", "values": batch}],
+            "dateRangeFilters": [{"fieldName": "settlementDate", "startDate": since,
+                                  "endDate": date.today().isoformat()}],
+        }).encode()
+        try:
+            req = urllib.request.Request(FINRA_SI, data=body, headers={
+                "Content-Type": "application/json", "Accept": "application/json", "User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                raw = resp.read()
+            for r in (json.loads(raw) if raw.strip() else []):
+                sym = names.get(r.get("symbolCode"))
+                if sym and (sym not in out or r["settlementDate"] > out[sym][1]):
+                    out[sym] = (float(r["currentShortPositionQuantity"] or 0), r["settlementDate"])
+        except Exception as exc:
+            print(f"  short interest unavailable ({exc})")
+    return out
+
+
+def add_event_data(alerts: list[dict]):
+    """Fill a['earn'] and a['dtc'] for the stocks about to be alerted (only those, to stay fast)."""
+    if not alerts:
+        return
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(8) as ex:
+        earn = dict(ex.map(lambda a: (a["symbol"], earnings_info(a["symbol"], a["asof"])), alerts))
+    si = short_interest([a["symbol"] for a in alerts])
+    for a in alerts:
+        a["earn"] = earn.get(a["symbol"])
+        sh = si.get(a["symbol"])
+        a["dtc"] = sh[0] / a["vol_avg20"] if sh and a["vol_avg20"] > 0 else None
+
+
+def earnings_block(a: dict) -> str | None:
+    """Why a TREND buy should be skipped for earnings, or None."""
+    e = a.get("earn") or {}
+    if e.get("to_next") is not None and 1 <= e["to_next"] <= EARNINGS_SKIP_SESSIONS:
+        return f"earnings in {e['to_next']} sessions ({e['next_date']})"
+    if e.get("since") is not None and e["since"] <= EARNINGS_MISS_SESSIONS and (e.get("surprise") or 0) < 0:
+        return f"missed EPS estimates {e['since']} sessions ago ({e['surprise']:+.0f}%)"
+    return None
+
+
+def event_line(a: dict) -> str:
+    bits = []
+    e = a.get("earn")
+    if e and e.get("next_date"):
+        bits.append(f"next earnings {e['next_date']} (in {e['to_next']} sessions)")
+    elif e is not None:
+        bits.append("next earnings date not announced")
+    if e and e.get("since") is not None and e.get("surprise") is not None and e["since"] <= 20:
+        bits.append(f"last report {e['since']} sessions ago, surprise {e['surprise']:+.0f}%")
+    if a.get("dtc") is not None:
+        bits.append(f"days to cover {a['dtc']:.1f}{' (lightly shorted)' if a['dtc'] < LOW_DTC else ''}")
+    return ("\n  " + " | ".join(bits)) if bits else ""
+
+
 def notify(title: str, blocks: list[str], high: bool = False) -> bool:
     topic = os.getenv("NTFY_TOPIC")
     if not topic:
@@ -722,8 +839,24 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
     def by_breakout_odds(x):
         o = x.get("odds")
         return (x["symbol"] not in WATCHLIST, o is None, -(o["p_fill"] if o else 0), x["dist_to_res"])
+
+    def coil_rank(x):  # lightly shorted first, then breakout odds
+        return (x["symbol"] not in WATCHLIST, not (x.get("dtc") is not None and x["dtc"] < LOW_DTC),
+                *by_breakout_odds(x)[1:])
+
+    add_event_data(buys + coils + paused)
+    skipped_earn = []
+    for a in list(buys):
+        why = earnings_block(a)
+        if why:
+            buys.remove(a)
+            new_alerts.pop(a["symbol"], None)
+            skipped_earn.append(f"{a['symbol']}: {why}")
+    if skipped_earn:
+        more = f"; +{len(skipped_earn) - 10} more" if len(skipped_earn) > 10 else ""
+        notes.insert(0, "TREND buys skipped for earnings: " + "; ".join(skipped_earn[:10]) + more)
     buys.sort(key=by_breakout_odds)
-    coils.sort(key=by_breakout_odds)
+    coils.sort(key=coil_rank)
     more_buys, buys = buys[MAX_BUY_ALERTS:], buys[:MAX_BUY_ALERTS]
     more_coils, coils = coils[MAX_COIL_ALERTS:], coils[:MAX_COIL_ALERTS]
     for a in more_buys + more_coils:
@@ -736,13 +869,16 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
     if more_coils:
         blocks.append("Also qualified (BREAKOUT WATCH): " + ", ".join(a["symbol"] for a in more_coils))
     if paused:
-        paused.sort(key=by_breakout_odds)
+        paused.sort(key=coil_rank)
 
         def brief(a):
             o = a.get("odds")
             odds = f" breakout {o['p_fill']:.0%} / +2R {o['p_win']:.0%}" if o else ""
+            dtc = f", days to cover {a['dtc']:.1f}" if a.get("dtc") is not None else ""
+            e = a.get("earn") or {}
+            earn = f", earnings in {e['to_next']} sessions" if e.get("to_next") is not None and e["to_next"] <= 12 else ""
             return (f"  {a['symbol']}: buy-stop {a['trigger']:.2f}, stop {a['coil_stop']:.2f} "
-                    f"({(a['trigger'] - a['coil_stop']) / a['trigger'] * 100:.1f}%),{odds}")
+                    f"({(a['trigger'] - a['coil_stop']) / a['trigger'] * 100:.1f}%),{odds}{dtc}{earn}")
         blocks.append(f"BREAKOUT WATCH paused by the market filter ({len(paused)} setups). Information only, "
                       f"weaker odds in this market historically; best {min(len(paused), 10)}:\n"
                       + "\n".join(brief(a) for a in paused[:10]))
