@@ -16,6 +16,10 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "FTNT": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
     "GMAB": {
       "date": "2026-12-14",
       "kind": "trend"
@@ -52,6 +56,10 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "REPL": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
     "ROIV": {
       "date": "2026-12-14",
       "kind": "trend"
@@ -68,11 +76,19 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "SMMT": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
     "SN": {
       "date": "2026-12-14",
       "kind": "trend"
     },
     "TREX": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "XNCR": {
       "date": "2026-12-14",
       "kind": "trend"
     },
