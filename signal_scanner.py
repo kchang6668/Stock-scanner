@@ -45,7 +45,8 @@ BUY_THRESHOLD = 3
 SELL_THRESHOLD = -2
 NEWS_HOURS = 48
 WARMUP = 200                   # bars ignored while EMAs/ADX stabilize
-MIN_BARS = 260                 # skip tickers with less history than this
+MIN_BARS = 260                 # full rules (TREND + COIL) need this much history
+YOUNG_MIN_BARS = 60            # newer listings (60..259 bars) get COIL-only checks and holdings alerts
 
 DEFAULT_UNIVERSE = "watchlist" # "watchlist", "sp500", or "nasdaq100"
 MIN_PRICE = 10.0               # prior close >= $10
@@ -205,17 +206,20 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
         (df["close"] > df["ema50"]) & (df["ema50"] > df["ema200"])
         & (df["ema200"] > df["ema200"].shift(20))
     )
-    df["is_coil"] = (
-        uptrend
-        & df["liquid"]
+    tight_base = (
+        df["liquid"]
         & (df["close"] < res) & (df["dist_to_res"] <= PROXIMITY_PCT)
         & (df["atr"] <= df["atr_avg20"] * ATR_CONTRACTION)
         & (df["vol_avg5"] <= df["vol_avg20"] * VOL_DRYUP)
         & (range_n <= COIL_RANGE_ATR * df["atr"])
         & (df["adx"] >= COIL_MIN_ADX)
         & df["rsi"].between(COIL_RSI_MIN, COIL_RSI_MAX)
-        & warm
     )
+    df["is_coil"] = uptrend & tight_base & warm
+    # Newer listings: no 200-day average yet, so the uptrend test uses the 20/50-day averages.
+    young_up = (df["close"] > df["ema20"]) & (df["ema20"] > df["ema50"]) & (df["ema50"] > df["ema50"].shift(10))
+    young_ok = pd.Series(np.arange(len(df)) >= YOUNG_MIN_BARS, index=df.index)
+    df["is_coil_young"] = young_up & tight_base & young_ok
     df["coil_trigger"] = res * (1 + COIL_TRIGGER_BUFFER)
     df["coil_stop"] = low_n - COIL_STOP_ATR_BUFFER * df["atr"]
 
@@ -406,7 +410,10 @@ def analyze(symbol: str, df: pd.DataFrame, news: float = 0.0) -> dict | None:
     """df must come from add_indicators()."""
     last = df.iloc[-1]
     tech = last["score"]
-    if pd.isna(tech):
+    young = len(df) < MIN_BARS
+    if young:
+        tech = 0.0  # no trend score without 200 days of history; COIL only
+    elif pd.isna(tech):
         return None
 
     def size(entry: float, stop: float) -> int:
@@ -414,13 +421,14 @@ def analyze(symbol: str, df: pd.DataFrame, news: float = 0.0) -> dict | None:
         return int(min(RISK_PER_TRADE / risk, MAX_POSITION / entry)) if risk > 0 and entry > 0 else 0
 
     close, stop, atr = last["close"], last["stop"], last["atr"]
-    is_coil = bool(last["is_coil"])
+    is_coil = bool(last["is_coil_young"] if young else last["is_coil"])
     trig, cstop = last["coil_trigger"], last["coil_stop"]
     return dict(
         symbol=symbol, close=close, rsi=last["rsi"], adx=last["adx"], vol_ratio=last["vol_ratio"], atr=atr,
         liquid=bool(last["liquid"]), tech=tech, news=news, total=tech + news,
         stop=stop, rr=last["rr"], broke=bool(last["broke"]),
-        trend_ok=bool(trend_signal(df).iloc[-1]) and (tech + news >= BUY_THRESHOLD),
+        trend_ok=(not young) and bool(trend_signal(df).iloc[-1]) and (tech + news >= BUY_THRESHOLD),
+        young=young, bars=len(df),
         shares=size(close, stop), max_entry=close + MAX_CHASE_ATR * atr,
         arm=close + TRAIL_AFTER_R * (close - stop),
         is_coil=is_coil, resistance=last["resistance"], dist_to_res=last["dist_to_res"],
@@ -446,6 +454,8 @@ def format_coil(a: dict) -> str:
         f"(now {a['close']:.2f}, {a['dist_to_res'] * 100:.1f}% below the 60-day high)\n"
         f"  stop {a['coil_stop']:.2f} | ~{a['coil_shares']} sh | start trailing at {a['coil_arm']:.2f} | "
         f"cancel if not filled in {COIL_VALID_DAYS} sessions"
+        + (f"\n  new listing ({a['bars']} days of history): no trend score, rules not backtested on it"
+           if a.get("young") else "")
     )
 
 
@@ -539,8 +549,8 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
         if raw is None or raw.empty:
             notes.append(f"{sym}: no data from Yahoo")
             continue
-        if len(raw) < MIN_BARS:
-            notes.append(f"{sym}: only {len(raw)} bars of history, needs {MIN_BARS}")
+        if len(raw) < YOUNG_MIN_BARS:
+            notes.append(f"{sym}: only {len(raw)} bars of history, needs {YOUNG_MIN_BARS}")
             continue
         df = add_indicators(raw)
         news, n = news_score(sym) if watch_mode else (0.0, 0)
@@ -551,7 +561,7 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
         if watch_mode:
             print(f"{sym:<7}{a['close']:>9.2f} ADX {a['adx']:>2.0f} RSI {a['rsi']:>3.0f} score {a['total']:>2.0f} "
                   f"R:R {a['rr']:.1f} ({n} headlines){' [TREND]' if a['trend_ok'] else ''}"
-                  f"{' [COIL]' if a['is_coil'] else ''}")
+                  f"{' [COIL]' if a['is_coil'] else ''}{' [new listing, COIL only]' if a['young'] else ''}")
 
         # --- positions you hold: sell / trailing-stop alerts ---
         if sym in holdings:
