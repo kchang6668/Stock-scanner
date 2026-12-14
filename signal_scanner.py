@@ -784,7 +784,7 @@ def load_track() -> dict:
 
 def save_track(track: dict):
     tmp = TRACK_FILE.with_suffix(".tmp")
-    tmp.write_text(json.dumps(track, indent=1))
+    tmp.write_text(json.dumps(track, indent=1, default=str))
     tmp.replace(TRACK_FILE)
 
 
@@ -972,7 +972,7 @@ def write_latest(**k):
         track=k.get("track"),
     )
     tmp = LATEST_FILE.with_suffix(".tmp")
-    tmp.write_text(json.dumps(out, indent=1))
+    tmp.write_text(json.dumps(out, indent=1, default=str))
     tmp.replace(LATEST_FILE)
     print(f"Saved {LATEST_FILE.name}")
 
