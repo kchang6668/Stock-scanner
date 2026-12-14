@@ -715,11 +715,15 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
     # ---- build the message ----
     # Watchlist names first, then the closest / best setups; extras are listed by ticker only and
     # not recorded, so they can still alert on a later day.
-    buys.sort(key=lambda x: (x["symbol"] not in WATCHLIST, -x["rr"]))
-    # best +2R odds first: in the held-out years the top third of COIL signals by these odds won 32%
-    # of filled trades (+0.12R avg) against 18% (+0.08R) for the bottom third
-    coils.sort(key=lambda x: (x["symbol"] not in WATCHLIST, -((x.get("odds") or {}).get("p_win", -1)),
-                              x["dist_to_res"]))
+    # Ranking, from research/ranking_research.py (held-out 2023-12 .. 2026-12, real exits, whole market):
+    # TREND by breakout odds: top third +0.31R/trade, bottom third +0.01R; trades with no odds +0.10R.
+    # (Higher reward:risk was WORSE: +0.07R top third vs +0.20R bottom third.)
+    # COIL: no ranking separated better from worse trades, so the most likely to trigger come first.
+    def by_breakout_odds(x):
+        o = x.get("odds")
+        return (x["symbol"] not in WATCHLIST, o is None, -(o["p_fill"] if o else 0), x["dist_to_res"])
+    buys.sort(key=by_breakout_odds)
+    coils.sort(key=by_breakout_odds)
     more_buys, buys = buys[MAX_BUY_ALERTS:], buys[:MAX_BUY_ALERTS]
     more_coils, coils = coils[MAX_COIL_ALERTS:], coils[:MAX_COIL_ALERTS]
     for a in more_buys + more_coils:
@@ -732,8 +736,7 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
     if more_coils:
         blocks.append("Also qualified (BREAKOUT WATCH): " + ", ".join(a["symbol"] for a in more_coils))
     if paused:
-        paused.sort(key=lambda x: (x["symbol"] not in WATCHLIST, -((x.get("odds") or {}).get("p_win", -1)),
-                                   x["dist_to_res"]))
+        paused.sort(key=by_breakout_odds)
 
         def brief(a):
             o = a.get("odds")
