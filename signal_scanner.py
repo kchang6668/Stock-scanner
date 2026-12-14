@@ -524,6 +524,8 @@ def format_buy(a: dict) -> str:
         f"start trailing at {a['arm']:.2f}\n"
         f"  score {a['total']:.0f}, ADX {a['adx']:.0f}, RSI {a['rsi']:.0f}, vol x{a['vol_ratio']:.1f}"
         f"{' | fresh breakout' if a['broke'] else ''}"
+        + (f"\n  odds: new 60-day high within {bm.BO_WINDOW} sessions {a['odds']['p_fill']:.0%} | "
+           f"+{bm.BO_TARGET_R:.0f}R after that {a['odds']['p_win']:.0%}" if a.get("odds") else "")
     )
 
 
@@ -632,15 +634,17 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
     if model is None:
         notes.append("No breakout_model.json yet, so alerts show no odds (run the workflow with train)")
     if not coil_mkt_ok:
-        notes.append(f"Market filter: {COIL_MARKET_SYMBOL} below its 50-day average or 50 < 200 day "
-                     f"(breakout-watch buys paused)")
+        m = spy_df.iloc[-1]
+        notes.append(f"Market filter: {COIL_MARKET_SYMBOL} {m['close']:.2f}, 50-day avg {m['ema50']:.2f}, "
+                     f"200-day avg {m['ema200']:.2f}. Breakout-watch alerts need price > 50-day > 200-day, "
+                     f"so they are paused; the best setups are listed in this alert for information.")
     if MARKET_SYMBOL and REQUIRE_MARKET_UPTREND and not mkt_ok:
         notes.append(f"Market filter: {MARKET_SYMBOL} below 200 EMA (buys suppressed)")
 
     symbols = list(dict.fromkeys(get_universe(universe_mode) + WATCHLIST + list(holdings)))
     data = load_data(symbols)
 
-    buys, coils, exits, raises, recent = [], [], [], [], []
+    buys, coils, exits, raises, recent, paused = [], [], [], [], [], []
     new_alerts, new_stops = {}, {}
 
     for sym in symbols:
@@ -700,6 +704,8 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
             # the COIL rule picks the alerts; the odds model (if trained) adds probabilities to each
             coils.append(a)
             new_alerts[sym] = {"kind": "coil", "date": today.isoformat()}
+        elif a["is_coil"] and not coil_mkt_ok and a["news"] >= 0 and a["coil_shares"] >= 1:
+            paused.append(a)  # shown for information, not recorded, so it can alert once the market recovers
         elif a["is_coil"] or a["total"] >= BUY_THRESHOLD:
             why = ("market filter" if a["is_coil"] and not coil_mkt_ok
                    else "negative news" if a["is_coil"] and a["news"] < 0 else "R:R / ADX / size filter")
@@ -725,6 +731,18 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
         blocks.append("Also qualified (BUY): " + ", ".join(a["symbol"] for a in more_buys))
     if more_coils:
         blocks.append("Also qualified (BREAKOUT WATCH): " + ", ".join(a["symbol"] for a in more_coils))
+    if paused:
+        paused.sort(key=lambda x: (x["symbol"] not in WATCHLIST, -((x.get("odds") or {}).get("p_win", -1)),
+                                   x["dist_to_res"]))
+
+        def brief(a):
+            o = a.get("odds")
+            odds = f" breakout {o['p_fill']:.0%} / +2R {o['p_win']:.0%}" if o else ""
+            return (f"  {a['symbol']}: buy-stop {a['trigger']:.2f}, stop {a['coil_stop']:.2f} "
+                    f"({(a['trigger'] - a['coil_stop']) / a['trigger'] * 100:.1f}%),{odds}")
+        blocks.append(f"BREAKOUT WATCH paused by the market filter ({len(paused)} setups). Information only, "
+                      f"weaker odds in this market historically; best {min(len(paused), 10)}:\n"
+                      + "\n".join(brief(a) for a in paused[:10]))
 
     extras = []
     if recent:
