@@ -76,10 +76,12 @@ COIL_MIN_ADX = 10.0
 COIL_RSI_MIN, COIL_RSI_MAX = 45, 70
 COIL_TRIGGER_BUFFER = 0.001    # buy-stop 0.1% above resistance
 COIL_STOP_ATR_BUFFER = 0.5     # stop = coil low - 0.5 ATR
-COIL_VALID_DAYS = 5            # cancel the buy-stop if unfilled after this many sessions
+COIL_VALID_DAYS = 10           # cancel the buy-stop if unfilled after this many sessions
+COIL_MARKET_SYMBOL = "SPY"     # COIL buys only when this is above its 50 EMA and the 50 EMA is above the 200 EMA
+COIL_REQUIRE_MARKET = True     # (these three settings improved COIL in a 10-year S&P 500 test)
 
 # Exit management (identical in the backtest and in live SELL / RAISE STOP alerts)
-TRAIL_ATR_MULT = 3.0           # trailing stop = highest high - 3 ATR
+TRAIL_ATR_MULT = 4.0           # trailing stop = highest high - 4 ATR (beat 3 ATR for TREND and COIL)
 TRAIL_AFTER_R = 1.0            # trailing arms once price is +1R
 MAX_HOLD_DAYS = 40             # time exit
 
@@ -336,6 +338,21 @@ def is_market_uptrend() -> bool:
         return True
 
 
+def coil_market_ok_series(mkt: pd.DataFrame) -> pd.Series:
+    """True on days the broad market is healthy enough for COIL buys. mkt comes from add_indicators()."""
+    return (mkt["close"] > mkt["ema50"]) & (mkt["ema50"] > mkt["ema200"])
+
+
+def is_coil_market_ok() -> bool:
+    if not COIL_MARKET_SYMBOL or not COIL_REQUIRE_MARKET:
+        return True
+    try:
+        return bool(coil_market_ok_series(add_indicators(fetch(COIL_MARKET_SYMBOL))).iloc[-1])
+    except Exception as exc:
+        print(f"  COIL market check failed ({COIL_MARKET_SYMBOL}): {exc}")
+        return True
+
+
 def news_score(symbol: str) -> tuple[float, int]:
     """Average VADER sentiment of recent headlines -> (-1/0/+1, count)."""
     try:
@@ -534,6 +551,10 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
     state = load_state()
     holdings, notes = load_holdings()
     mkt_ok = is_market_uptrend()
+    coil_mkt_ok = is_coil_market_ok()
+    if not coil_mkt_ok:
+        notes.append(f"Market filter: {COIL_MARKET_SYMBOL} below its 50-day average or 50 < 200 day "
+                     f"(breakout-watch buys paused)")
     if MARKET_SYMBOL and REQUIRE_MARKET_UPTREND and not mkt_ok:
         notes.append(f"Market filter: {MARKET_SYMBOL} below 200 EMA (buys suppressed)")
 
@@ -588,11 +609,12 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
         if a["trend_ok"] and a["shares"] >= 1:
             buys.append(a)
             new_alerts[sym] = {"kind": "trend", "date": today.isoformat()}
-        elif a["is_coil"] and a["news"] >= 0 and a["coil_shares"] >= 1:
+        elif a["is_coil"] and coil_mkt_ok and a["news"] >= 0 and a["coil_shares"] >= 1:
             coils.append(a)
             new_alerts[sym] = {"kind": "coil", "date": today.isoformat()}
         elif a["is_coil"] or a["total"] >= BUY_THRESHOLD:
-            why = "negative news" if a["is_coil"] and a["news"] < 0 else "R:R / ADX / size filter"
+            why = ("market filter" if a["is_coil"] and not coil_mkt_ok
+                   else "negative news" if a["is_coil"] and a["news"] < 0 else "R:R / ADX / size filter")
             if sym in WATCHLIST:
                 notes.append(f"{sym}: looked interesting but skipped ({why})")
 
@@ -708,7 +730,10 @@ def backtest(universe_mode: str = DEFAULT_UNIVERSE):
     watch_mode = universe_mode == "watchlist"
     print(f"Universe={universe_mode} ({len(symbols)} symbols) | MIN_RR={MIN_RR}, MIN_ADX={MIN_ADX}, "
           f"slippage={SLIPPAGE_BPS}bps | technicals only, no news, no fees\n")
-    data = load_data(symbols, period="5y")
+    data = load_data(symbols + ([COIL_MARKET_SYMBOL] if COIL_REQUIRE_MARKET else []), period="5y")
+    coil_mkt = None
+    if COIL_REQUIRE_MARKET and COIL_MARKET_SYMBOL in data:
+        coil_mkt = coil_market_ok_series(add_indicators(data[COIL_MARKET_SYMBOL]))
     if watch_mode:
         print(f"{'Symbol':<8}{'Trend#':>7}{'avgR':>7}{'Coil#':>7}{'avgR':>7}{'Win%':>7}")
 
@@ -720,6 +745,8 @@ def backtest(universe_mode: str = DEFAULT_UNIVERSE):
                 print(f"{sym:<8} skipped (no data or < {MIN_BARS} bars)")
             continue
         df = add_indicators(raw)
+        if coil_mkt is not None:
+            df["is_coil"] = df["is_coil"] & coil_mkt.reindex(df.index).ffill().fillna(False).astype(bool)
         if df["score"].dropna().empty:
             continue
         tested += 1
