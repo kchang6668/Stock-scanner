@@ -38,6 +38,7 @@ import pandas as pd
 import breakout_model as bm
 
 HERE = Path(__file__).resolve().parent
+TRACK_FILE = HERE / "track.json"           # every alert and how it actually played out (live results)
 LATEST_FILE = HERE / "latest_scan.json"   # full results of the last scan, read by app/index.html
 STATE_FILE = HERE / "state.json"          # alert history (so you aren't pinged daily for the same setup)
 HOLDINGS_FILE = HERE / "holdings.json"    # your open positions
@@ -767,6 +768,188 @@ def setup_json(a: dict, kind: str) -> dict:
     return d
 
 
+# ---------------------------- LIVE RESULTS ----------------------------
+# Every alert (pushed, qualified-but-not-pushed, and breakouts paused by the market filter) is
+# logged, then replayed each scan with the backtest's own entry and exit rules (simulate()), so the
+# live numbers are directly comparable with the backtests.
+TRACK_DEDUPE_DAYS = 14       # don't log the same symbol + kind again within this many days
+
+
+def load_track() -> dict:
+    try:
+        return json.loads(TRACK_FILE.read_text())
+    except Exception:
+        return {"records": []}
+
+
+def save_track(track: dict):
+    tmp = TRACK_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(track, indent=1))
+    tmp.replace(TRACK_FILE)
+
+
+def track_new(track: dict, groups: dict, today: date) -> int:
+    """groups: {"alert" | "extra" | "paused": [(a, "trend" | "coil"), ...]}. Returns how many were logged."""
+    recent = {}
+    for r in track["records"]:
+        recent[(r["symbol"], r["kind"])] = max(recent.get((r["symbol"], r["kind"]), ""), r["signal_date"])
+    n = 0
+    for group, items in groups.items():
+        for a, kind in items:
+            sig = str(a["asof"])
+            last = recent.get((a["symbol"], kind))
+            if last and (pd.Timestamp(sig) - pd.Timestamp(last)).days < TRACK_DEDUPE_DAYS:
+                continue
+            o = a.get("odds") or {}
+            rec = dict(id=f"{a['symbol']}-{kind}-{sig}", symbol=a["symbol"], kind=kind, group=group,
+                       signal_date=sig, logged=today.isoformat(), close=_num(a["close"]), high60=_num(a["resistance"]),
+                       p_fill=_num(o.get("p_fill"), 3), p_win=_num(o.get("p_win"), 3), dtc=_num(a.get("dtc"), 1),
+                       watchlist=a["symbol"] in WATCHLIST, status="waiting")
+            if kind == "trend":
+                rec.update(stop=_num(a["stop"], 4), max_entry=_num(a["max_entry"], 4),
+                           target=_num(a["close"] + a["rr"] * (a["close"] - a["stop"]), 4))
+            else:
+                rec.update(trigger=_num(a["trigger"], 4), stop=_num(a["coil_stop"], 4))
+            track["records"].append(rec)
+            recent[(a["symbol"], kind)] = sig
+            n += 1
+    return n
+
+
+def track_replay(rec: dict, df: pd.DataFrame):
+    """Recompute one record from its signal date with the backtest rules. df from add_indicators()."""
+    after = df[df.index > pd.Timestamp(rec["signal_date"])]
+    o, h, l, c = (after[k].to_numpy() for k in ("open", "high", "low", "close"))
+    atr, score = after["atr"].to_numpy(), after["score"].to_numpy()
+    dates = [str(x.date()) for x in after.index]
+    slip = SLIPPAGE_BPS / 10000.0
+    n = len(after)
+    rec["bars_since"] = n
+    # did it make a new 60-day high within the odds window? (what "breakout odds" predicts)
+    if rec.get("high60") is not None:
+        w = h[:bm.BO_WINDOW]
+        rec["new_high"] = bool((w > rec["high60"]).any()) if (len(w) == bm.BO_WINDOW or (w > rec["high60"]).any()) else None
+    if n == 0:
+        return
+    i0 = None
+    if rec["kind"] == "trend":
+        if not (rec["stop"] < o[0] < rec["target"] and o[0] <= rec["max_entry"]):
+            rec.update(status="skipped", reason="opened above the buy limit" if o[0] > rec["max_entry"]
+                       else "opened outside the stop / target range", exit_date=dates[0])
+            return
+        i0, entry, risk = 0, o[0] * (1 + slip), rec["close"] - rec["stop"]
+    else:
+        for i in range(min(n, COIL_VALID_DAYS)):
+            if h[i] >= rec["trigger"]:
+                fill = max(o[i], rec["trigger"]) * (1 + slip)
+                if rec["stop"] < fill:
+                    i0, entry, risk = i, fill, rec["trigger"] - rec["stop"]
+                break
+        if i0 is None:
+            if n >= COIL_VALID_DAYS:
+                rec.update(status="expired", reason=f"no breakout within {COIL_VALID_DAYS} sessions",
+                           exit_date=dates[COIL_VALID_DAYS - 1])
+            return
+    if risk <= 0:
+        rec.update(status="skipped", reason="no risk")
+        return
+    pos = dict(entry=entry, stop=rec["stop"], risk=risk, high=entry, armed=False)
+    plan_entry = entry if rec["kind"] == "trend" else rec["trigger"]
+    target2 = plan_entry + bm.BO_TARGET_R * risk
+    rec.update(entry_date=dates[i0], entry=_num(entry, 4), risk=_num(risk, 4))
+    hit2, stopped_first = False, False
+    for i in range(i0, n):
+        if not hit2 and not stopped_first:
+            if l[i] <= rec["stop"]:
+                stopped_first = True
+            elif h[i] >= target2:
+                hit2 = True
+        exit_px, why = None, None
+        if i > i0 and rec["kind"] == "trend" and score[i - 1] <= SELL_THRESHOLD:
+            exit_px, why = o[i] * (1 - slip), "trend broken"
+        elif l[i] <= pos["stop"]:
+            exit_px, why = min(o[i], pos["stop"]) * (1 - slip), "trailing stop" if pos["armed"] else "stop"
+        elif i - i0 >= MAX_HOLD_DAYS:
+            exit_px, why = c[i] * (1 - slip), "time exit"
+        if exit_px is not None:
+            rec.update(status="closed", exit_date=dates[i], exit_reason=why, r=_num((exit_px - entry) / risk, 2),
+                       hit_2r=hit2, max_r=_num((pos["high"] - entry) / risk, 2))
+            return
+        update_trail(pos, h[i], atr[i])
+    rec.update(status="open", r=_num((c[-1] - entry) / risk, 2), stop_now=_num(pos["stop"], 4),
+               hit_2r=hit2, max_r=_num((pos["high"] - entry) / risk, 2))
+
+
+def track_update(track: dict, data: dict) -> list[str]:
+    """Replay every record that isn't finished. Returns notes."""
+    live = [r for r in track["records"] if r["status"] in ("waiting", "open")]
+    need = sorted({r["symbol"] for r in live} - set(data))
+    extra = load_data(need) if need else {}
+    notes = []
+    for r in live:
+        raw = data.get(r["symbol"])
+        if raw is None or raw.empty:
+            raw = extra.get(r["symbol"])
+        if raw is None or raw.empty:
+            notes.append(f"live results: no prices for {r['symbol']}")
+            continue
+        try:
+            track_replay(r, add_indicators(raw))
+        except Exception as exc:
+            notes.append(f"live results: {r['symbol']} not updated ({exc})")
+    return notes
+
+
+def track_summary(track: dict) -> dict:
+    """Numbers for the app's Results tab."""
+    recs = track["records"]
+
+    def stats(rs):
+        done = [r for r in rs if r["status"] == "closed"]
+        filled = [r for r in rs if r["status"] in ("open", "closed")]
+        settled = [r for r in rs if r["status"] in ("open", "closed", "expired", "skipped")]
+        a = np.array([r["r"] for r in done], float)
+        win, loss = a[a > 0].sum(), -a[a < 0].sum()
+        return dict(signals=len(rs), filled=len(filled), open=sum(r["status"] == "open" for r in rs),
+                    waiting=sum(r["status"] == "waiting" for r in rs), closed=len(done),
+                    fill_rate=_num(len(filled) / len(settled), 3) if settled else None,
+                    win_rate=_num((a > 0).mean(), 3) if len(a) else None,
+                    avg_r=_num(a.mean(), 2) if len(a) else None,
+                    total_r=_num(a.sum(), 1) if len(a) else None,
+                    pf=_num(win / loss, 2) if loss > 0 else None,
+                    hit_2r=_num(np.mean([r["hit_2r"] for r in filled if r.get("hit_2r") is not None]), 3)
+                    if filled else None)
+
+    def calib(rs):
+        k = [r for r in rs if r.get("p_fill") is not None and r.get("new_high") is not None]
+        if not k:
+            return None
+        return dict(n=len(k), predicted=_num(np.mean([r["p_fill"] for r in k]), 3),
+                    actual=_num(np.mean([r["new_high"] for r in k]), 3))
+
+    groups = {
+        "TREND buys (pushed)": [r for r in recs if r["kind"] == "trend" and r["group"] == "alert"],
+        "TREND, qualified not pushed": [r for r in recs if r["kind"] == "trend" and r["group"] == "extra"],
+        "Breakouts (pushed)": [r for r in recs if r["kind"] == "coil" and r["group"] == "alert"],
+        "Breakouts, qualified not pushed": [r for r in recs if r["kind"] == "coil" and r["group"] == "extra"],
+        "Breakouts paused by market filter": [r for r in recs if r["kind"] == "coil" and r["group"] == "paused"],
+    }
+    tr_odds = [r for r in recs if r["kind"] == "trend" and r.get("p_fill") is not None]
+    bands = {"breakout odds 50%+": [r for r in tr_odds if r["p_fill"] >= 0.5],
+             "breakout odds 30-50%": [r for r in tr_odds if 0.3 <= r["p_fill"] < 0.5],
+             "breakout odds under 30%": [r for r in tr_odds if r["p_fill"] < 0.3],
+             "no odds": [r for r in recs if r["kind"] == "trend" and r.get("p_fill") is None]}
+    return dict(
+        since=min((r["signal_date"] for r in recs), default=None),
+        groups={k: stats(v) for k, v in groups.items() if v},
+        trend_by_odds={k: stats(v) for k, v in bands.items() if v},
+        calibration={k: calib(v) for k, v in (("TREND", [r for r in recs if r["kind"] == "trend"]),
+                                              ("Breakouts", [r for r in recs if r["kind"] == "coil"]))},
+        backtest=dict(trend=dict(win_rate=0.30, avg_r=0.12, pf=1.19), coil=dict(win_rate=0.47, avg_r=0.15, pf=1.31)),
+        records=sorted(recs, key=lambda r: (r["signal_date"], r["symbol"]), reverse=True)[:150],
+    )
+
+
 def write_latest(**k):
     """Save the whole scan (not only what fit in the push) for the phone app."""
     spy = k["spy"]
@@ -786,6 +969,7 @@ def write_latest(**k):
         position_alerts=k["exits"] + k["raises"],
         skipped_for_earnings=k["skipped_earn"],
         recently_alerted=k["recent"], notes=k["notes"],
+        track=k.get("track"),
     )
     tmp = LATEST_FILE.with_suffix(".tmp")
     tmp.write_text(json.dumps(out, indent=1))
@@ -962,8 +1146,20 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
         print("\n" + "\n\n".join(body))
         ok = notify("No new setups", body) if SEND_EMPTY else False
 
+    track_summary_ = None
     try:
-        write_latest(spy=spy_df.iloc[-1] if spy_df is not None and not spy_df.empty else None,
+        track = load_track()
+        logged = track_new(track, {"alert": [(a, "trend") for a in buys] + [(a, "coil") for a in coils],
+                                   "extra": [(a, "trend") for a in more_buys] + [(a, "coil") for a in more_coils],
+                                   "paused": [(a, "coil") for a in paused]}, today)
+        notes += track_update(track, data)
+        save_track(track)
+        track_summary_ = track_summary(track)
+        print(f"Live results: logged {logged} new signals, {len(track['records'])} tracked")
+    except Exception as exc:  # tracking must never stop the alerts
+        print(f"(live results not updated: {exc})")
+    try:
+        write_latest(track=track_summary_, spy=spy_df.iloc[-1] if spy_df is not None and not spy_df.empty else None,
                      data_date=max((str(a.get("asof")) for a in buys + coils + paused + more_buys + more_coils),
                                    default=str(spy_df.index[-1].date()) if spy_df is not None and not spy_df.empty
                                    else None),
