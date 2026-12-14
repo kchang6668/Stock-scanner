@@ -18,6 +18,7 @@ import signal_scanner as s  # noqa: E402
 ap = argparse.ArgumentParser()
 ap.add_argument("--universe", default="sp500")
 ap.add_argument("--period", default="10y")
+ap.add_argument("--combos", action="store_true", help="only run the combination tests")
 args = ap.parse_args()
 
 symbols = s.get_universe(args.universe)
@@ -102,16 +103,34 @@ def run(label, filt=lambda d: True, buf=s.COIL_STOP_ATR_BUFFER):
 
 print(f"{len(dfs)} symbols, {all_dates[0].date()} .. {all_dates[-1].date()}, held-out from {split.date()}")
 print(f"{'variant':<30} | {'2016-2023 (in-sample)':<40} | {'LAST 3 YEARS (held out)':<40} | avg hold")
-print("-- entry filters (added to the current COIL rules) --")
-for name, f in FILTERS.items():
-    run(name, f)
-print("-- exits / order settings (current COIL rules) --")
 defaults = {k: getattr(s, k) for k in ("COIL_VALID_DAYS", "TRAIL_ATR_MULT", "MAX_HOLD_DAYS")}
-for name, cfg in EXITS.items():
-    cfg = dict(cfg)
-    buf = cfg.pop("buf", s.COIL_STOP_ATR_BUFFER)
+if not args.combos:
+    print("-- entry filters (added to the current COIL rules) --")
+    for name, f in FILTERS.items():
+        run(name, f)
+    print("-- exits / order settings (current COIL rules) --")
+    for name, cfg in EXITS.items():
+        cfg = dict(cfg)
+        buf = cfg.pop("buf", s.COIL_STOP_ATR_BUFFER)
+        for k, v in {**defaults, **cfg}.items():
+            setattr(s, k, v)
+        run(name, buf=buf)
+    for k, v in defaults.items():
+        setattr(s, k, v)
+
+print("-- combinations --")
+MKT = FILTERS["+ SPY 50>200 & above 50"]
+COMBOS = {
+    "market filter (repeat)": (MKT, {}),
+    "market + trail 4": (MKT, dict(TRAIL_ATR_MULT=4.0)),
+    "market + valid 10d": (MKT, dict(COIL_VALID_DAYS=10)),
+    "market + trail 4 + valid 10d": (MKT, dict(TRAIL_ATR_MULT=4.0, COIL_VALID_DAYS=10)),
+    "mkt + trail4 + valid10 + ATR85": (lambda d: MKT(d) & (d["atr"] <= 0.85 * d["atr_avg20"]),
+                                       dict(TRAIL_ATR_MULT=4.0, COIL_VALID_DAYS=10)),
+}
+for name, (f, cfg) in COMBOS.items():
     for k, v in {**defaults, **cfg}.items():
         setattr(s, k, v)
-    run(name, buf=buf)
+    run(name, f)
 for k, v in defaults.items():
     setattr(s, k, v)
