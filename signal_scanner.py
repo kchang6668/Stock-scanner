@@ -631,7 +631,7 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
     else:
         coil_mkt_ok = bool(coil_market_ok_series(spy_df).iloc[-1])
     if model is None:
-        notes.append("No breakout_model.json yet: using the plain COIL rule (run the workflow with train)")
+        notes.append("No breakout_model.json yet, so alerts show no odds (run the workflow with train)")
     if not coil_mkt_ok:
         notes.append(f"Market filter: {COIL_MARKET_SYMBOL} below its 50-day average or 50 < 200 day "
                      f"(breakout-watch buys paused)")
@@ -689,26 +689,20 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
             continue
         if not mkt_ok:
             continue
-        model_pick = (a["odds"] is not None and a["odds"]["ev"] >= model["ev_cutoff"]) if model else False
         if recently_alerted(state, sym, today):
-            if a["trend_ok"] or a["is_coil"] or model_pick:
+            if a["trend_ok"] or a["is_coil"]:
                 recent.append(sym)
             continue
 
         if a["trend_ok"] and a["shares"] >= 1:
             buys.append(a)
             new_alerts[sym] = {"kind": "trend", "date": today.isoformat()}
-        elif model_pick and a["news"] >= 0:
-            # odds model: top 10% of near-high setups by expected value (market regime is a model input)
-            coils.append(a)
-            new_alerts[sym] = {"kind": "coil", "date": today.isoformat()}
-        elif (model is None or a["young"]) and a["is_coil"] and coil_mkt_ok and a["news"] >= 0 \
-                and a["coil_shares"] >= 1:
+        elif a["is_coil"] and coil_mkt_ok and a["news"] >= 0 and a["coil_shares"] >= 1:
+            # the COIL rule picks the alerts; the odds model (if trained) adds probabilities to each
             coils.append(a)
             new_alerts[sym] = {"kind": "coil", "date": today.isoformat()}
         elif a["is_coil"] or a["total"] >= BUY_THRESHOLD:
-            why = ("odds below the alert cut-off" if model and not a["young"] and a["is_coil"]
-                   else "market filter" if a["is_coil"] and not coil_mkt_ok
+            why = ("market filter" if a["is_coil"] and not coil_mkt_ok
                    else "negative news" if a["is_coil"] and a["news"] < 0 else "R:R / ADX / size filter")
             if sym in WATCHLIST:
                 notes.append(f"{sym}: looked interesting but skipped ({why})")

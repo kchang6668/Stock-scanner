@@ -180,6 +180,12 @@ def predict(model: dict, rows: pd.DataFrame) -> pd.DataFrame:
     Xs = (X - np.array(model["mu"])) / np.array(model["sd"])
     p_fill = _logit_p(np.array(model["w_fill"]), Xs)
     p_win = _logit_p(np.array(model["w_win"]), Xs)
+    # map raw scores onto what really happened in the held-out years (fixes over-confidence)
+    for name in ("fill", "win"):
+        cal = model.get(f"cal_{name}")
+        if cal:
+            p = p_fill if name == "fill" else p_win
+            p[:] = np.interp(p, cal["pred"], cal["real"])
     # win pays about +BO_TARGET_R, a stopped-out trade about -1R
     ev = p_fill * (p_win * BO_TARGET_R - (1 - p_win) * 1.0)
     return pd.DataFrame(dict(p_fill=p_fill, p_win=p_win, ev=ev), index=rows.index)
@@ -254,6 +260,32 @@ def calibration(test: pd.DataFrame, pred: pd.DataFrame) -> list[str]:
     return out
 
 
+def _calib_map(p: np.ndarray, y: np.ndarray, bins: int = 15) -> dict:
+    """Monotone map from predicted to observed rate, from quantile bins of held-out data."""
+    q = pd.qcut(pd.Series(p).rank(method="first"), bins, labels=False)
+    g = pd.DataFrame(dict(p=p, y=y, q=q)).groupby("q").mean()
+    real = np.maximum.accumulate(g["y"].to_numpy())  # keep it monotone
+    return dict(pred=g["p"].round(4).tolist(), real=real.round(4).tolist())
+
+
+def coil_breakdown(test: pd.DataFrame, pred: pd.DataFrame) -> list[str]:
+    """Can the odds pick the better trades among the existing COIL signals?"""
+    t = pd.concat([test, pred], axis=1)
+    c = t[t["is_coil"]].copy()
+    out = ["", f"COIL rule signals in the held-out years ({len(c):,}), split into thirds by each odds:"]
+    if len(c) < 300:
+        return out + ["  too few to split"]
+    for col, lab in (("p_fill", "breakout odds"), ("p_win", "+2R odds"), ("ev", "expected value")):
+        c["grp"] = pd.qcut(c[col].rank(method="first"), 3, labels=["low", "mid", "high"])
+        parts = []
+        for name, g in c.groupby("grp", observed=True):
+            gf = g[g["y_fill"] == 1]
+            parts.append(f"{name}: fill {g['y_fill'].mean():.0%} win {gf['y_win'].mean():.0%} "
+                         f"avg {g['y_r'].mean():+.2f}R")
+        out.append(f"  by {lab:<15}" + " | ".join(parts))
+    return out
+
+
 def train(data: dict, spy: pd.DataFrame | None, add_indicators, min_bars: int) -> dict:
     ds = build_dataset(data, spy, add_indicators, min_bars)
     if ds.empty:
@@ -266,13 +298,17 @@ def train(data: dict, spy: pd.DataFrame | None, add_indicators, min_bars: int) -
     m = fit(tr)
     te = te.reset_index(drop=True)
     lines = report(te, predict(m, te))
-    lines += calibration(te, predict(m, te))
+    p_te = predict(m, te)
+    lines += calibration(te, p_te)
+    lines += coil_breakdown(te, p_te)
+    filled = (te["y_fill"] == 1).to_numpy()
+    cal_fill = _calib_map(p_te["p_fill"].to_numpy(), te["y_fill"].to_numpy(float))
+    cal_win = _calib_map(p_te["p_win"].to_numpy()[filled], te["y_win"].to_numpy(float)[filled])
     print("\n".join(lines))
 
     # final model on everything; alert cut-off = top 10% of candidates by EV
     final = fit(ds)
-    ev_all = predict(final, ds)["ev"]
-    final["ev_cutoff"] = float(np.percentile(ev_all, 90))
+    final["cal_fill"], final["cal_win"] = cal_fill, cal_win
     final["trained"] = str(ds.index.max().date())
     final["window"], final["target_r"], final["max_days"] = BO_WINDOW, BO_TARGET_R, BO_MAX_DAYS
     final["holdout_report"] = lines
@@ -281,5 +317,5 @@ def train(data: dict, spy: pd.DataFrame | None, add_indicators, min_bars: int) -
     for name, wf, ww in coefs:
         print(f"  {name:<15} breakout {wf:+.2f}   win {ww:+.2f}")
     MODEL_FILE.write_text(json.dumps(final, indent=1))
-    print(f"\nSaved {MODEL_FILE.name}. Alerts need EV >= {final['ev_cutoff']:+.2f}R (top 10% of candidates).")
+    print(f"\nSaved {MODEL_FILE.name}. Odds shown in alerts are mapped onto the held-out results.")
     return final
