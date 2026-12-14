@@ -538,8 +538,7 @@ def format_coil(a: dict) -> str:
     ]
     if o:
         lines.append(f"  odds: breaks out within {bm.BO_WINDOW} sessions {o['p_fill']:.0%} | "
-                     f"then +{bm.BO_TARGET_R:.0f}R before the stop {o['p_win']:.0%} | "
-                     f"expected {o['ev']:+.2f}R{' | COIL rule' if a['is_coil'] else ''}")
+                     f"then +{bm.BO_TARGET_R:.0f}R before the stop {o['p_win']:.0%}")
     if a.get("young"):
         lines.append(f"  new listing ({a['bars']} days of history): no trend score, no odds, rules not backtested on it")
     return "\n".join(lines)
@@ -667,7 +666,7 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
         if mine:
             o = a["odds"]
             if o:
-                print(f"        odds: breakout {o['p_fill']:.0%}, +2R {o['p_win']:.0%}, expected {o['ev']:+.2f}R")
+                print(f"        odds: breakout {o['p_fill']:.0%}, +2R {o['p_win']:.0%}")
             print(f"{sym:<7}{a['close']:>9.2f} ADX {a['adx']:>2.0f} RSI {a['rsi']:>3.0f} score {a['total']:>2.0f} "
                   f"R:R {a['rr']:.1f} ({n} headlines){' [TREND]' if a['trend_ok'] else ''}"
                   f"{' [COIL]' if a['is_coil'] else ''}{' [new listing, COIL only]' if a['young'] else ''}")
