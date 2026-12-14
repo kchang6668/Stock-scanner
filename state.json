@@ -8,7 +8,15 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "BIP": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
     "CPA": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "DEO": {
       "date": "2026-12-14",
       "kind": "trend"
     },
@@ -17,6 +25,10 @@
       "kind": "trend"
     },
     "FTNT": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "FWONK": {
       "date": "2026-12-14",
       "kind": "trend"
     },
