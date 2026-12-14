@@ -58,7 +58,7 @@ ADX_PERIOD = 14
 MIN_ADX = 20.0                 # TREND needs ADX >= this
 
 # TREND risk/reward
-MIN_RR = 2.0                   # minimum reward:risk
+MIN_RR = 1.5                   # minimum reward:risk (1.5 beat 2.0 and 3.0 in a 10-year S&P 500 test)
 ATR_PERIOD = 14
 ATR_STOP_MULT = 1.5
 RESISTANCE_DAYS = 60
