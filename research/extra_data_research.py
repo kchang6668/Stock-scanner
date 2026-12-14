@@ -183,7 +183,7 @@ EXTRA = ["x_earn_next", "x_earn_soon", "x_earn_since", "x_surprise", "x_breadth5
 
 
 def attach(sym, d):
-    idx = d.index
+    idx = d.index.astype("datetime64[ns]")
     n = len(d)
     # earnings
     nxt = np.full(n, np.nan)
@@ -193,7 +193,7 @@ def attach(sym, d):
     if e is not None:
         when = pd.to_datetime(e["when"], utc=True).dt.tz_convert("America/New_York")
         after_close = when.dt.hour >= 16
-        day = when.dt.tz_localize(None).dt.normalize()
+        day = when.dt.tz_localize(None).dt.normalize().astype("datetime64[ns]")
         pos = np.searchsorted(idx.values, day.values)              # first session >= report day
         pos = np.where(after_close, np.searchsorted(idx.values, day.values, side="right"), pos)  # next session
         ev = pd.DataFrame(dict(pos=pos, surprise=pd.to_numeric(e.get("surprise"), errors="coerce"))).sort_values("pos")
@@ -219,6 +219,7 @@ def attach(sym, d):
     g = si_by.get(sym)
     if g is not None:
         g = g[["avail", "currentShortPositionQuantity", "changePercent"]].copy()
+        g["avail"] = g["avail"].astype("datetime64[ns]")
         g["currentShortPositionQuantity"] = pd.to_numeric(g["currentShortPositionQuantity"], errors="coerce")
         g["changePercent"] = pd.to_numeric(g["changePercent"], errors="coerce")
         m = pd.merge_asof(pd.DataFrame({"t": idx}), g.rename(columns={"avail": "t"}), on="t", direction="backward",
@@ -234,7 +235,7 @@ def attach(sym, d):
     val = np.zeros(n)
     if g is not None:
         g = g.sort_values("filed")
-        ft = g["filed"].to_numpy()
+        ft = g["filed"].astype("datetime64[ns]").to_numpy()
         hi_i = np.searchsorted(ft, idx.values, side="right")
         lo_i = np.searchsorted(ft, (idx - pd.Timedelta(days=90)).values, side="right")
         owners, vals = g["RPTOWNERCIK"].to_numpy(), g["value"].fillna(0).to_numpy()

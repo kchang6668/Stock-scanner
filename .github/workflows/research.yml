@@ -1,4 +1,4 @@
-name: Trend research
+name: Research
 on:
   push:
     branches: [claude/eloquent-bell-hds645]
@@ -9,8 +9,15 @@ jobs:
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - run: pip install yfinance pandas numpy lxml html5lib beautifulsoup4
-      - run: python research/regime_research.py
+      # runs only the research scripts changed by this push
+      - run: |
+          for f in $(git diff --name-only HEAD~1 HEAD -- 'research/*.py'); do
+            echo "===== $f"
+            python "$f"
+          done
