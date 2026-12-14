@@ -13,4 +13,4 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install yfinance pandas numpy lxml html5lib beautifulsoup4
-      - run: python research/ranking_research.py
+      - run: python research/probe_sources.py
