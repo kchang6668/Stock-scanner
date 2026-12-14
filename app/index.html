@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scanner">
+<meta name="theme-color" content="#0e1116">
+<meta name="referrer" content="no-referrer">
+<title>Stock Scanner</title>
+<style>
+  :root {
+    --bg: #0e1116; --card: #171b22; --line: #262c36; --text: #e8ebf0; --muted: #8b94a3;
+    --green: #3fb67a; --red: #e5534b; --amber: #d9a441; --blue: #5b9cf0;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) 0 calc(64px + env(safe-area-inset-bottom)); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 12px 16px 8px;
+    border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 20px; display: flex; justify-content: space-between; align-items: center; }
+  header .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  button { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; padding: 8px 12px; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+  main { padding: 12px 12px 24px; max-width: 720px; margin: 0 auto; }
+  .banner { border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; font-size: 14px; }
+  .banner.ok { background: rgba(63,182,122,.12); border: 1px solid rgba(63,182,122,.4); }
+  .banner.bad { background: rgba(229,83,75,.12); border: 1px solid rgba(229,83,75,.4); }
+  .banner.warn { background: rgba(217,164,65,.12); border: 1px solid rgba(217,164,65,.4); }
+  .banner b { display: block; margin-bottom: 2px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+    margin: 18px 4px 8px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px;
+    margin-bottom: 10px; cursor: pointer; }
+  .card:active { opacity: .8; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .sym { font-size: 20px; font-weight: 700; }
+  .tag { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: var(--line); color: var(--muted);
+    margin-left: 6px; vertical-align: middle; font-weight: 600; }
+  .tag.g { background: rgba(63,182,122,.18); color: var(--green); }
+  .tag.a { background: rgba(217,164,65,.18); color: var(--amber); }
+  .tag.r { background: rgba(229,83,75,.18); color: var(--red); }
+  .price { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 10px; margin-top: 10px; }
+  .grid div { font-size: 12px; color: var(--muted); }
+  .grid div span { display: block; font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; border-radius: 3px; background: var(--line); margin-top: 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--green); border-radius: 3px; }
+  .bar.b i { background: var(--blue); }
+  .empty { color: var(--muted); text-align: center; padding: 28px 12px; font-size: 14px; }
+  .list { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 14px; }
+  .list p { margin: 10px 0; font-size: 14px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+  .list p:last-child { border: 0; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--card);
+    border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 6; }
+  nav[hidden] { display: none; }
+  nav button { flex: 1; border: 0; border-radius: 0; background: none; padding: 10px 0 12px; font-size: 13px;
+    color: var(--muted); }
+  nav button.on { color: var(--blue); font-weight: 600; }
+  nav button .n { display: block; font-size: 18px; font-weight: 700; color: inherit; }
+  .sheet { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 10; display: none; }
+  .sheet.open { display: block; }
+  .sheet .panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88vh; overflow: auto;
+    background: var(--bg); border-radius: 18px 18px 0 0; border-top: 1px solid var(--line);
+    padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); max-width: 720px; margin: 0 auto; }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; font-size: 15px; margin: 12px 0; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .plan { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+    font-size: 15px; line-height: 1.5; }
+  .links { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .links a { flex: 1; text-align: center; text-decoration: none; color: #fff; background: var(--blue);
+    padding: 11px; border-radius: 10px; font-weight: 600; font-size: 15px; }
+  .links a.alt { background: var(--card); border: 1px solid var(--line); color: var(--text); }
+  label { display: block; font-size: 14px; color: var(--muted); margin: 14px 0 6px; }
+  input { width: 100%; font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; padding: 11px 12px; }
+  .small { font-size: 13px; color: var(--muted); }
+  ol.small { padding-left: 20px; } ol.small li { margin-bottom: 6px; }
+  .err { color: var(--red); font-size: 14px; margin-top: 10px; }
+  .search { margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>Stock Scanner</span><button id="refresh" aria-label="Refresh">Refresh</button></h1>
+  <div class="sub" id="status">Loading…</div>
+</header>
+<main id="main"></main>
+<nav id="nav" hidden>
+  <button data-tab="buys" class="on"><span class="n" id="n-buys">0</span>Buys</button>
+  <button data-tab="breakouts"><span class="n" id="n-breakouts">0</span>Breakouts</button>
+  <button data-tab="positions"><span class="n" id="n-positions">0</span>Positions</button>
+  <button data-tab="info"><span class="n">i</span>Notes</button>
+</nav>
+<div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
+
+<script>
+"use strict";
+// Reads latest_scan.json from the private GitHub repo with a read-only token that is
+// kept only in this browser (localStorage). Nothing is sent anywhere but api.github.com.
+const REPO = "kchang6668/stock-scanner";
+const FILE = "latest_scan.json";
+const API = `https://api.github.com/repos/${REPO}/contents/${FILE}?ref=main`;
+const K_TOKEN = "scanner.token", K_CACHE = "scanner.cache", K_TAB = "scanner.tab";
+
+const $ = (s) => document.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k === "onclick") e.onclick = v; else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c instanceof Node ? c : String(c));
+  return e;
+};
+const fmt = (v, d = 2) => (v == null ? "–" : Number(v).toFixed(d));
+const pct = (v) => (v == null ? "–" : Math.round(v * 100) + "%");
+let data = null, tab = localStorage.getItem(K_TAB) || "buys", query = "";
+
+function ago(iso) {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 90) return "just now";
+  if (s < 5400) return Math.round(s / 60) + " min ago";
+  if (s < 129600) return Math.round(s / 3600) + " h ago";
+  return Math.round(s / 86400) + " days ago";
+}
+
+// ---------- token setup ----------
+function showSetup(msg) {
+  $("#nav").hidden = true;
+  $("#status").textContent = "Connect to your GitHub repo";
+  const input = el("input", { type: "password", id: "tok", autocomplete: "off", autocapitalize: "off",
+    spellcheck: "false", placeholder: "github_pat_…" });
+  const err = el("div", { class: "err" }, msg || "");
+  const save = el("button", { class: "primary", onclick: async () => {
+    const t = input.value.trim();
+    if (!t) return;
+    localStorage.setItem(K_TOKEN, t);
+    err.textContent = "Checking…";
+    await load(true);
+  } }, "Save and load");
+  $("#main").replaceChildren(
+    el("div", { class: "plan" },
+      el("b", {}, "One-time setup: a read-only token"),
+      el("ol", { class: "small" },
+        el("li", {}, "On GitHub: Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token."),
+        el("li", {}, "Repository access: Only select repositories → ", el("b", {}, REPO), "."),
+        el("li", {}, "Permissions → Repository → Contents: ", el("b", {}, "Read-only"), ". Nothing else."),
+        el("li", {}, "Pick an expiry (up to a year), generate, copy it and paste it below.")),
+      el("p", { class: "small" }, "The token is stored only on this device, in this browser. It is sent only to api.github.com.")),
+    el("label", { for: "tok" }, "GitHub token"), input, el("div", { style: "margin-top:12px" }, save), err);
+}
+
+// ---------- loading ----------
+async function load(fromSetup = false) {
+  const token = localStorage.getItem(K_TOKEN);
+  if (!token) { showSetup(); return; }
+  $("#status").textContent = "Updating…";
+  try {
+    const r = await fetch(API, { cache: "no-store", headers: {
+      Authorization: "Bearer " + token, Accept: "application/vnd.github.raw+json",
+      "X-GitHub-Api-Version": "2022-11-28" } });
+    if (r.status === 401) { localStorage.removeItem(K_TOKEN); showSetup("GitHub rejected that token (expired or mistyped). Paste a new one."); return; }
+    if (r.status === 403 || r.status === 404) {
+      const msg = r.status === 404
+        ? "No scan results yet, or the token can't see the repo. Check it has Contents: Read-only on " + REPO + ". Results appear after the next scan."
+        : "GitHub refused the request (rate limit or missing permission).";
+      if (fromSetup || !data) { if (r.status === 404 && fromSetup) localStorage.removeItem(K_TOKEN); showSetup(msg); return; }
+      throw new Error(msg);
+    }
+    if (!r.ok) throw new Error("GitHub error " + r.status);
+    const text = await r.text();
+    data = JSON.parse(text);
+    localStorage.setItem(K_CACHE, text);
+    render();
+  } catch (e) {
+    if (!data) {
+      const c = localStorage.getItem(K_CACHE);
+      if (c) { data = JSON.parse(c); render(); }
+    }
+    if (data) $("#status").textContent = "Offline: showing scan from " + ago(data.generated_at) + " (" + (e.message || e) + ")";
+    else $("#main").replaceChildren(el("div", { class: "empty" }, "Couldn't load: " + (e.message || e)));
+  }
+}
+
+// ---------- rendering ----------
+function marketBanner() {
+  const m = data.market || {};
+  const lv = m.close != null ? `${m.symbol} ${fmt(m.close)} · 50-day ${fmt(m.avg50)} · 200-day ${fmt(m.avg200)}` : "";
+  if (m.breakouts_allowed)
+    return el("div", { class: "banner ok" }, el("b", {}, "Market filter: breakouts ON"), lv);
+  return el("div", { class: "banner bad" }, el("b", {}, "Market filter: breakouts PAUSED"),
+    lv, el("div", { class: "small", style: "margin-top:4px" },
+      "Breakout alerts need price above the 50-day, and the 50-day above the 200-day. Paused setups are listed for information."));
+}
+
+function oddsCell(label, v, cls = "") {
+  return el("div", {}, label, el("span", {}, pct(v)),
+    v == null ? null : el("div", { class: "bar " + cls }, el("i", { style: `width:${Math.round(v * 100)}%` })));
+}
+
+function tags(s) {
+  const t = [];
+  if (s.watchlist) t.push(el("span", { class: "tag" }, "watchlist"));
+  if (s.fresh_breakout) t.push(el("span", { class: "tag g" }, "fresh breakout"));
+  if (s.days_to_cover != null && s.days_to_cover < 2) t.push(el("span", { class: "tag g" }, "lightly shorted"));
+  if (s.days_to_cover != null && s.days_to_cover >= 5) t.push(el("span", { class: "tag a" }, "heavily shorted"));
+  if (s.earnings_in_sessions != null && s.earnings_in_sessions <= 12) t.push(el("span", { class: "tag r" }, "earnings soon"));
+  if (s.young) t.push(el("span", { class: "tag a" }, "new listing"));
+  if (s.stop_pct != null && s.stop_pct < 1.5) t.push(el("span", { class: "tag a" }, "tight stop – check for a deal"));
+  return t;
+}
+
+function card(s) {
+  const isBuy = s.kind === "buy";
+  return el("div", { class: "card", onclick: () => detail(s) },
+    el("div", { class: "row" },
+      el("div", {}, el("span", { class: "sym" }, s.symbol), tags(s)),
+      el("div", { class: "price" }, fmt(s.close))),
+    el("div", { class: "grid" },
+      isBuy ? el("div", {}, "Buy up to", el("span", {}, fmt(s.entry_limit)))
+            : el("div", {}, "Buy-stop", el("span", {}, fmt(s.buy_stop))),
+      el("div", {}, "Stop", el("span", {}, `${fmt(s.stop)}`)),
+      el("div", {}, "Risk", el("span", {}, s.stop_pct == null ? "–" : fmt(s.stop_pct, 1) + "%")),
+      oddsCell("Breakout odds", s.odds_breakout, "b"),
+      oddsCell("+2R odds", s.odds_2r),
+      el("div", {}, "Days to cover", el("span", {}, s.days_to_cover == null ? "–" : fmt(s.days_to_cover, 1)))));
+}
+
+function matches(s) { return !query || s.symbol.toLowerCase().startsWith(query); }
+
+function section(title, items, emptyMsg) {
+  const f = items.filter(matches);
+  return [el("h2", {}, `${title} (${f.length})`),
+    f.length ? f.map(card) : el("div", { class: "empty" }, emptyMsg)];
+}
+
+function render() {
+  if (!data) return;
+  $("#nav").hidden = false;
+  const fresh = (Date.now() - new Date(data.generated_at).getTime()) / 3600000;
+  $("#status").textContent = `Scan ${ago(data.generated_at)} · prices as of ${data.data_date || "?"} · ${data.scanned} stocks`
+    + (fresh > 30 ? " · no newer scan yet" : "");
+  const brk = (data.breakouts || []).length, paused = (data.paused_breakouts || []).length;
+  $("#n-buys").textContent = (data.buys || []).length;
+  $("#n-breakouts").textContent = brk || (paused ? paused : 0);
+  $("#n-positions").textContent = (data.position_alerts || []).length;
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+
+  const search = el("input", { class: "search", type: "search", placeholder: "Find a ticker",
+    autocapitalize: "characters", value: query.toUpperCase() });
+  search.oninput = () => { query = search.value.trim().toLowerCase(); renderBody(); search.focus(); };
+  const body = el("div", { id: "body" });
+  $("#main").replaceChildren(marketBanner(), (tab === "buys" || tab === "breakouts") ? search : "", body);
+  renderBody();
+}
+
+function renderBody() {
+  const b = $("#body"); if (!b) return;
+  let kids = [];
+  if (tab === "buys") {
+    kids = [
+      section("TREND buys, ranked by breakout odds", data.buys || [], "No new TREND buys in this scan."),
+      (data.more_buys || []).length ? section("Also qualified (not pushed)", data.more_buys, "") : null,
+      (data.skipped_for_earnings || []).length
+        ? [el("h2", {}, "Skipped for earnings"), el("div", { class: "list" }, data.skipped_for_earnings.map((t) => el("p", {}, t)))] : null,
+    ];
+  } else if (tab === "breakouts") {
+    kids = [
+      section("Breakout watch", data.breakouts || [],
+        data.market && !data.market.breakouts_allowed ? "Paused by the market filter. See the setups below." : "No breakout setups in this scan."),
+      (data.more_breakouts || []).length ? section("Also qualified (not pushed)", data.more_breakouts, "") : null,
+      (data.paused_breakouts || []).length ? section("Paused setups (information only)", data.paused_breakouts, "") : null,
+    ];
+  } else if (tab === "positions") {
+    const p = data.position_alerts || [];
+    kids = [el("h2", {}, "Sell / raise stop"),
+      p.length ? el("div", { class: "list" }, p.map((t) => el("p", {}, t)))
+               : el("div", { class: "empty" }, "No position alerts. Add your buys to holdings.json in the repo to get SELL and RAISE STOP alerts.")];
+  } else {
+    kids = [
+      el("h2", {}, "Already alerted in the last 10 days"),
+      (data.recently_alerted || []).length ? el("div", { class: "list" }, el("p", {}, data.recently_alerted.join(", ")))
+        : el("div", { class: "empty" }, "None."),
+      el("h2", {}, "Scanner notes"),
+      (data.notes || []).length ? el("div", { class: "list" }, data.notes.map((t) => el("p", {}, t)))
+        : el("div", { class: "empty" }, "None."),
+      el("h2", {}, "About this data"),
+      el("div", { class: "plan small" },
+        "Results come from the scanner's last GitHub run (weekdays after the close, or when you run it by hand). ",
+        "Prices are daily closes, not live quotes. Alerts only, not advice: check the chart before you trade."),
+      el("div", { style: "margin-top:14px" }, el("button", { onclick: () => {
+        localStorage.removeItem(K_TOKEN); localStorage.removeItem(K_CACHE); data = null; showSetup("Token removed from this device.");
+      } }, "Forget token on this device")),
+    ];
+  }
+  b.replaceChildren(...kids.flat(Infinity).filter(Boolean));
+}
+
+function detail(s) {
+  const isBuy = s.kind === "buy";
+  const kv = [];
+  const add = (k, v) => { if (v != null && v !== "") kv.push(el("dt", {}, k), el("dd", {}, v)); };
+  add("Close", fmt(s.close));
+  add("60-day high", s.high60 != null ? `${fmt(s.high60)} (${fmt(s.dist_to_high_pct, 1)}% above)` : null);
+  add("Breakout odds (10 sessions)", s.odds_breakout != null ? pct(s.odds_breakout) : "not scored (too far from the high)");
+  add("+2R before the stop", s.odds_2r != null ? pct(s.odds_2r) : null);
+  if (isBuy) add("Reward : risk", fmt(s.rr, 1));
+  add("Trend score", fmt(s.score, 0));
+  add("ADX / RSI", `${fmt(s.adx, 0)} / ${fmt(s.rsi, 0)}`);
+  add("Volume vs 20-day", s.vol_ratio != null ? "×" + fmt(s.vol_ratio, 1) : null);
+  add("Days to cover", s.days_to_cover != null ? fmt(s.days_to_cover, 1) : "no data");
+  add("Next earnings", s.earnings_next ? `${s.earnings_next} (in ${s.earnings_in_sessions} sessions)` : "not announced");
+  if (s.earnings_since != null && s.earnings_surprise_pct != null && s.earnings_since <= 20)
+    add("Last report", `${s.earnings_since} sessions ago, ${s.earnings_surprise_pct > 0 ? "+" : ""}${fmt(s.earnings_surprise_pct, 0)}% surprise`);
+  add("Prices as of", s.asof);
+
+  const plan = isBuy
+    ? [el("b", {}, "TREND buy plan"), el("br"),
+       `Buy at the next open, limit ${fmt(s.entry_limit)} (skip if it opens higher).`, el("br"),
+       `Stop ${fmt(s.stop)} (${fmt(s.stop_pct, 1)}% below the close). Start trailing (4 ATR) once it reaches ${fmt(s.trail_from)}.`]
+    : [el("b", {}, "Breakout plan"), el("br"),
+       `Buy-stop at ${fmt(s.buy_stop)}, cancel if not filled in ${s.valid_sessions} sessions.`, el("br"),
+       `Stop ${fmt(s.stop)} (${fmt(s.stop_pct, 1)}% below the buy-stop). Start trailing (4 ATR) once it reaches ${fmt(s.trail_from)}.`];
+  const sym = encodeURIComponent(s.symbol);
+  $("#panel").replaceChildren(
+    el("div", { class: "row" }, el("div", {}, el("span", { class: "sym" }, s.symbol), tags(s)),
+      el("button", { onclick: closeSheet }, "Close")),
+    el("div", { class: "plan", style: "margin-top:12px" }, plan),
+    el("dl", { class: "kv" }, kv),
+    el("div", { class: "links" },
+      el("a", { href: `https://www.tradingview.com/chart/?symbol=${sym}`, target: "_blank", rel: "noopener" }, "Chart"),
+      el("a", { class: "alt", href: `https://finance.yahoo.com/quote/${sym}`, target: "_blank", rel: "noopener" }, "Yahoo")),
+    el("p", { class: "small" }, "Odds come from the scanner's model, tested on 2023–2026 data. Alerts only, not advice."));
+  $("#sheet").classList.add("open");
+}
+function closeSheet() { $("#sheet").classList.remove("open"); }
+$("#sheet").onclick = (e) => { if (e.target.id === "sheet") closeSheet(); };
+
+document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
+  tab = b.dataset.tab; localStorage.setItem(K_TAB, tab); query = ""; render(); window.scrollTo(0, 0);
+});
+$("#refresh").onclick = () => load();
+document.addEventListener("visibilitychange", () => { if (!document.hidden && data) load(); });
+
+// show the cached scan instantly, then refresh
+const cached = localStorage.getItem(K_CACHE);
+if (cached && localStorage.getItem(K_TOKEN)) { try { data = JSON.parse(cached); render(); } catch (_) {} }
+load();
+</script>
+</body>
+</html>
