@@ -38,6 +38,7 @@ import pandas as pd
 import breakout_model as bm
 
 HERE = Path(__file__).resolve().parent
+LATEST_FILE = HERE / "latest_scan.json"   # full results of the last scan, read by app/index.html
 STATE_FILE = HERE / "state.json"          # alert history (so you aren't pinged daily for the same setup)
 HOLDINGS_FILE = HERE / "holdings.json"    # your open positions
 
@@ -732,6 +733,66 @@ def notify(title: str, blocks: list[str], high: bool = False) -> bool:
     return ok
 
 
+def _num(v, nd=2):
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return None
+    return None if not np.isfinite(v) else round(v, nd)
+
+
+def setup_json(a: dict, kind: str) -> dict:
+    """One setup for latest_scan.json (read by the phone app)."""
+    o = a.get("odds") or {}
+    e = a.get("earn") or {}
+    d = dict(
+        symbol=a["symbol"], kind=kind, watchlist=a["symbol"] in WATCHLIST, asof=str(a.get("asof", "")),
+        close=_num(a["close"]), adx=_num(a["adx"], 0), rsi=_num(a["rsi"], 0), score=_num(a["total"], 0),
+        vol_ratio=_num(a["vol_ratio"], 1), high60=_num(a["resistance"]),
+        dist_to_high_pct=_num(a["dist_to_res"] * 100, 1),
+        odds_breakout=_num(o.get("p_fill"), 3), odds_2r=_num(o.get("p_win"), 3),
+        days_to_cover=_num(a.get("dtc"), 1),
+        earnings_next=e.get("next_date"), earnings_in_sessions=e.get("to_next"),
+        earnings_since=e.get("since"), earnings_surprise_pct=_num(e.get("surprise"), 1),
+        young=bool(a.get("young")), bars=a.get("bars"),
+    )
+    if kind == "buy":
+        d.update(entry_limit=_num(a["max_entry"]), stop=_num(a["stop"]), rr=_num(a["rr"], 1),
+                 trail_from=_num(a["arm"]), fresh_breakout=bool(a["broke"]),
+                 stop_pct=_num((a["close"] - a["stop"]) / a["close"] * 100, 1))
+    else:
+        d.update(buy_stop=_num(a["trigger"]), stop=_num(a["coil_stop"]), trail_from=_num(a["coil_arm"]),
+                 valid_sessions=COIL_VALID_DAYS,
+                 stop_pct=_num((a["trigger"] - a["coil_stop"]) / a["trigger"] * 100, 1))
+    return d
+
+
+def write_latest(**k):
+    """Save the whole scan (not only what fit in the push) for the phone app."""
+    spy = k["spy"]
+    out = dict(
+        generated_at=datetime.now(ZoneInfo("UTC")).isoformat(timespec="seconds"),
+        data_date=k["data_date"], universe=k["universe"], scanned=k["scanned"],
+        pushed=k["pushed"],
+        market=dict(symbol=COIL_MARKET_SYMBOL, breakouts_allowed=k["coil_mkt_ok"], buys_allowed=k["mkt_ok"],
+                    close=_num(spy["close"]) if spy is not None else None,
+                    avg50=_num(spy["ema50"]) if spy is not None else None,
+                    avg200=_num(spy["ema200"]) if spy is not None else None),
+        buys=[setup_json(a, "buy") for a in k["buys"]],
+        breakouts=[setup_json(a, "coil") for a in k["coils"]],
+        more_buys=[setup_json(a, "buy") for a in k["more_buys"]],
+        more_breakouts=[setup_json(a, "coil") for a in k["more_coils"]],
+        paused_breakouts=[setup_json(a, "coil") for a in k["paused"]],
+        position_alerts=k["exits"] + k["raises"],
+        skipped_for_earnings=k["skipped_earn"],
+        recently_alerted=k["recent"], notes=k["notes"],
+    )
+    tmp = LATEST_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(out, indent=1))
+    tmp.replace(LATEST_FILE)
+    print(f"Saved {LATEST_FILE.name}")
+
+
 # ---------------------------- SCAN ------------------------------------
 def scan(universe_mode: str = DEFAULT_UNIVERSE):
     today = datetime.now(ZoneInfo("America/New_York")).date()
@@ -900,6 +961,18 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
         body = ["No new setups today."] + extras
         print("\n" + "\n\n".join(body))
         ok = notify("No new setups", body) if SEND_EMPTY else False
+
+    try:
+        write_latest(spy=spy_df.iloc[-1] if spy_df is not None and not spy_df.empty else None,
+                     data_date=max((str(a.get("asof")) for a in buys + coils + paused + more_buys + more_coils),
+                                   default=str(spy_df.index[-1].date()) if spy_df is not None and not spy_df.empty
+                                   else None),
+                     universe=universe_mode, scanned=len(symbols), pushed=bool(ok),
+                     coil_mkt_ok=coil_mkt_ok, mkt_ok=mkt_ok, buys=buys, coils=coils, more_buys=more_buys,
+                     more_coils=more_coils, paused=paused, exits=exits, raises=raises,
+                     skipped_earn=skipped_earn, recent=recent, notes=notes)
+    except Exception as exc:  # the app file must never stop alerts from being recorded
+        print(f"(could not save {LATEST_FILE.name}: {exc})")
 
     if ok:  # only remember alerts that actually reached your phone
         state["alerts"].update(new_alerts)
