@@ -48,7 +48,7 @@ WARMUP = 200                   # bars ignored while EMAs/ADX stabilize
 MIN_BARS = 260                 # full rules (TREND + COIL) need this much history
 YOUNG_MIN_BARS = 60            # newer listings (60..259 bars) get COIL-only checks and holdings alerts
 
-DEFAULT_UNIVERSE = "watchlist" # "watchlist", "sp500", or "nasdaq100"
+DEFAULT_UNIVERSE = "watchlist" # "watchlist", "sp500", "nasdaq100", or "all" (every liquid US-listed stock)
 MIN_PRICE = 10.0               # prior close >= $10
 MIN_DOLLAR_VOL_20D = 50_000_000  # 20-day average dollar volume >= $50M (USD)
 
@@ -95,6 +95,8 @@ ALERT_COOLDOWN_DAYS = 10       # don't repeat a BUY / BREAKOUT alert for the sam
 STOP_RAISE_ATR = 0.25          # only send RAISE STOP when the stop moves up by at least this many ATR
 NTFY_MAX_BYTES = 3500          # ntfy's limit is ~4 KB per message; longer alerts are split
 SEND_EMPTY = True
+MAX_BUY_ALERTS = 10            # per scan; the rest are listed by ticker only (matters for --universe all)
+MAX_COIL_ALERTS = 10
 # -----------------------------------------------------------------------
 
 
@@ -115,6 +117,9 @@ def get_universe(mode: str) -> list[str]:
             html = resp.read().decode("utf-8", errors="ignore")
         return pd.read_html(io.StringIO(html))
 
+    if mode == "all":
+        return all_us_stocks()
+
     try:
         if mode == "sp500":
             tables = read_wiki_tables("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies")
@@ -128,6 +133,61 @@ def get_universe(mode: str) -> list[str]:
     except Exception as exc:
         print(f"Universe fetch failed ({mode}: {exc}), falling back to WATCHLIST.")
     return WATCHLIST
+
+
+NASDAQ_TRADER = "https://www.nasdaqtrader.com/dynamic/SymDir/"
+_EXCLUDE_NAMES = r"Warrant|\bUnits?\b|\bRights?\b|Preferred|Depositary Shares? Representing|\bNotes? due|Debenture|Trust Pref"
+
+
+def all_us_stocks() -> list[str]:
+    """Every common stock on NASDAQ / NYSE / NYSE American (no ETFs, warrants, units, preferreds),
+    pre-filtered to the price and dollar-volume rules so only tradable names are downloaded in full."""
+    import io
+    frames = []
+    for name, sym_col in (("nasdaqlisted.txt", "Symbol"), ("otherlisted.txt", "ACT Symbol")):
+        try:
+            req = urllib.request.Request(NASDAQ_TRADER + name, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                txt = resp.read().decode("utf-8", errors="ignore")
+            df = pd.read_csv(io.StringIO(txt), sep="|", dtype=str)
+            df = df[~df[sym_col].fillna("").str.startswith("File Creation Time")]
+            ok = (df["Test Issue"] == "N") & (df["ETF"] == "N")
+            if "Financial Status" in df:
+                ok &= df["Financial Status"].fillna("N").isin(["N"])
+            ok &= ~df["Security Name"].fillna("").str.contains(_EXCLUDE_NAMES, case=False, regex=True)
+            syms = df.loc[ok, sym_col].dropna()
+            syms = syms[~syms.str.contains(r"[$=^ ]", regex=True)]
+            frames.append(syms.str.replace(".", "-", regex=False))
+        except Exception as exc:
+            print(f"  symbol list {name} failed: {exc}")
+    if not frames:
+        print("All-market symbol lists unavailable, falling back to WATCHLIST.")
+        return WATCHLIST
+    symbols = sorted(set(pd.concat(frames)))
+    print(f"All-market: {len(symbols)} listed common stocks, checking price / liquidity ...")
+
+    # cheap first pass: one month of data, keep names that pass (half) the liquidity rule
+    keep = []
+    for i in range(0, len(symbols), 200):
+        batch = symbols[i:i + 200]
+        try:
+            import yfinance as yf
+            raw = yf.download(batch, period="1mo", interval="1d", auto_adjust=True,
+                              group_by="ticker", threads=True, progress=False)
+        except Exception as exc:
+            print(f"  liquidity batch failed ({exc})")
+            continue
+        for s in batch:
+            try:
+                d = raw[s] if isinstance(raw.columns, pd.MultiIndex) else raw
+                d = d.dropna()
+                if len(d) >= 10 and d["Close"].iloc[-1] >= MIN_PRICE and \
+                        (d["Close"] * d["Volume"]).tail(20).mean() >= 0.5 * MIN_DOLLAR_VOL_20D:
+                    keep.append(s)
+            except Exception:
+                pass
+    print(f"All-market: {len(keep)} pass the price / liquidity pre-filter")
+    return keep or WATCHLIST
 
 
 # ------------------------- INDICATORS --------------------------------
@@ -558,9 +618,8 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
     if MARKET_SYMBOL and REQUIRE_MARKET_UPTREND and not mkt_ok:
         notes.append(f"Market filter: {MARKET_SYMBOL} below 200 EMA (buys suppressed)")
 
-    symbols = list(dict.fromkeys(get_universe(universe_mode) + list(holdings)))
+    symbols = list(dict.fromkeys(get_universe(universe_mode) + WATCHLIST + list(holdings)))
     data = load_data(symbols)
-    watch_mode = universe_mode == "watchlist"
 
     buys, coils, exits, raises, recent = [], [], [], [], []
     new_alerts, new_stops = {}, {}
@@ -574,12 +633,13 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
             notes.append(f"{sym}: only {len(raw)} bars of history, needs {YOUNG_MIN_BARS}")
             continue
         df = add_indicators(raw)
-        news, n = news_score(sym) if watch_mode else (0.0, 0)
+        mine = sym in WATCHLIST or sym in holdings   # news + detailed output only for these
+        news, n = news_score(sym) if mine else (0.0, 0)
         a = analyze(sym, df, news)
         if a is None:
             notes.append(f"{sym}: indicators not ready")
             continue
-        if watch_mode:
+        if mine:
             print(f"{sym:<7}{a['close']:>9.2f} ADX {a['adx']:>2.0f} RSI {a['rsi']:>3.0f} score {a['total']:>2.0f} "
                   f"R:R {a['rr']:.1f} ({n} headlines){' [TREND]' if a['trend_ok'] else ''}"
                   f"{' [COIL]' if a['is_coil'] else ''}{' [new listing, COIL only]' if a['young'] else ''}")
@@ -619,9 +679,21 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
                 notes.append(f"{sym}: looked interesting but skipped ({why})")
 
     # ---- build the message ----
+    # Watchlist names first, then the closest / best setups; extras are listed by ticker only and
+    # not recorded, so they can still alert on a later day.
+    buys.sort(key=lambda x: (x["symbol"] not in WATCHLIST, -x["rr"]))
+    coils.sort(key=lambda x: (x["symbol"] not in WATCHLIST, x["dist_to_res"]))
+    more_buys, buys = buys[MAX_BUY_ALERTS:], buys[:MAX_BUY_ALERTS]
+    more_coils, coils = coils[MAX_COIL_ALERTS:], coils[:MAX_COIL_ALERTS]
+    for a in more_buys + more_coils:
+        new_alerts.pop(a["symbol"], None)
     blocks = exits + raises
-    blocks += [format_buy(a) for a in sorted(buys, key=lambda x: -x["rr"])]
-    blocks += [format_coil(a) for a in sorted(coils, key=lambda x: x["dist_to_res"])]
+    blocks += [format_buy(a) for a in buys]
+    blocks += [format_coil(a) for a in coils]
+    if more_buys:
+        blocks.append("Also qualified (BUY): " + ", ".join(a["symbol"] for a in more_buys))
+    if more_coils:
+        blocks.append("Also qualified (BREAKOUT WATCH): " + ", ".join(a["symbol"] for a in more_coils))
 
     extras = []
     if recent:
@@ -665,9 +737,12 @@ def simulate(df: pd.DataFrame):
 
     trades, pos, pending = [], None, None
 
+    dv = df["dollar_vol20"].values
+
     def close_trade(px: float, i: int, still_open: bool = False):
         trades.append(dict(kind=pos["kind"], r=(px - pos["entry"]) / pos["risk"],
-                           entry_date=idx[pos["i0"]], exit_date=idx[i], open=still_open))
+                           entry_date=idx[pos["i0"]], exit_date=idx[i], open=still_open,
+                           dollar_vol=dv[pos["i0"] - 1], risk_pct=pos["risk"] / pos["entry"]))
 
     for i in range(1, len(df)):
         p, entered = i - 1, False
@@ -722,7 +797,11 @@ def summarize(rs: list[float]) -> str:
     arr = np.array(rs)
     wins, losses = arr[arr > 0].sum(), abs(arr[arr < 0].sum())
     pf = f"{wins / losses:.2f}" if losses > 0 else "n/a"
-    return f"{len(arr)} trades, win {(arr > 0).mean():.0%}, avg {arr.mean():+.2f}R, profit factor {pf}"
+    avg_w = arr[arr > 0].mean() if (arr > 0).any() else 0.0
+    avg_l = arr[arr < 0].mean() if (arr < 0).any() else 0.0
+    return (f"{len(arr)} trades, win {(arr > 0).mean():.0%}, avg {arr.mean():+.2f}R "
+            f"(${arr.mean() * RISK_PER_TRADE:+.0f} at ${RISK_PER_TRADE:.0f} risk), "
+            f"avg win {avg_w:+.2f}R / loss {avg_l:+.2f}R, profit factor {pf}")
 
 
 def backtest(universe_mode: str = DEFAULT_UNIVERSE):
@@ -768,6 +847,13 @@ def backtest(universe_mode: str = DEFAULT_UNIVERSE):
         last = max(t["exit_date"] for t in trades_all)
         recent = [t["r"] for t in trades_all if t["entry_date"] >= last - pd.Timedelta(days=365)]
         print(f"Last 12 months of trades: {summarize(recent)}")
+        print("By 20-day dollar volume at entry (a rough proxy for company size):")
+        for lo, hi, lab in ((0, 1e8, "< $100M/day"), (1e8, 5e8, "$100M-500M/day"), (5e8, np.inf, "> $500M/day")):
+            print(f"  {lab:<15}: {summarize([t['r'] for t in trades_all if lo <= t['dollar_vol'] < hi])}")
+        capped = np.mean([t["risk_pct"] < RISK_PER_TRADE / MAX_POSITION for t in trades_all])
+        if capped > 0.05:
+            print(f"Note: on {capped:.0%} of trades MAX_POSITION (${MAX_POSITION:.0f}) would cap the size, "
+                  f"so less than ${RISK_PER_TRADE:.0f} would really be at risk.")
         n_open = sum(t["open"] for t in trades_all)
         if n_open:
             print(f"({n_open} trade(s) still open, marked at the last close)")
@@ -779,6 +865,6 @@ def backtest(universe_mode: str = DEFAULT_UNIVERSE):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--backtest", action="store_true")
-    ap.add_argument("--universe", choices=["watchlist", "sp500", "nasdaq100"], default=DEFAULT_UNIVERSE)
+    ap.add_argument("--universe", choices=["watchlist", "sp500", "nasdaq100", "all"], default=DEFAULT_UNIVERSE)
     args = ap.parse_args()
     backtest(args.universe) if args.backtest else scan(args.universe)
