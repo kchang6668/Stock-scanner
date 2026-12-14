@@ -13,4 +13,4 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install yfinance pandas numpy lxml html5lib beautifulsoup4
-      - run: python research/trend_research.py
+      - run: python research/trend_research.py --exits

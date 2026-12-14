@@ -19,6 +19,7 @@ import signal_scanner as s  # noqa: E402
 ap = argparse.ArgumentParser()
 ap.add_argument("--universe", default="sp500")
 ap.add_argument("--period", default="10y")
+ap.add_argument("--exits", action="store_true", help="test exit settings instead of entry filters")
 args = ap.parse_args()
 
 symbols = s.get_universe(args.universe)
@@ -77,14 +78,57 @@ def stats(rs):
     return f"{len(a):5d} tr  win {(a > 0).mean():4.0%}  avg {a.mean():+.2f}R  PF {pf:4.2f}"
 
 
-print(f"{len(dfs)} symbols, {all_dates[0].date()} .. {all_dates[-1].date()}, held-out from {split.date()}")
-print(f"{'variant':<30} | {'EARLY (in-sample)':<40} | {'LAST 3 YEARS (held out)':<40}")
-for name, fn in VARIANTS.items():
-    s.trend_signal = fn
+def run(label):
     trades = []
     for d in dfs.values():
         trades += s.simulate(d)
     early = [t["r"] for t in trades if t["entry_date"] < split]
     late = [t["r"] for t in trades if t["entry_date"] >= split]
-    print(f"{name:<30} | {stats(early):<40} | {stats(late):<40}")
-s.trend_signal = BASE
+    hold = np.mean([(t["exit_date"] - t["entry_date"]).days for t in trades]) if trades else 0
+    print(f"{label:<30} | {stats(early):<40} | {stats(late):<40} | {hold:4.0f}d")
+
+
+print(f"{len(dfs)} symbols, {all_dates[0].date()} .. {all_dates[-1].date()}, held-out from {split.date()}")
+print(f"{'variant':<30} | {'EARLY (in-sample)':<40} | {'LAST 3 YEARS (held out)':<40} | avg hold")
+if not args.exits:
+    for name, fn in VARIANTS.items():
+        s.trend_signal = fn
+        run(name)
+    s.trend_signal = BASE
+else:
+    # Exit settings. Entry rules stay the baseline; a wider stop also changes R:R and size.
+    raw = {k: v for k, v in data.items() if k in dfs}
+    defaults = dict(ATR_STOP_MULT=s.ATR_STOP_MULT, TRAIL_ATR_MULT=s.TRAIL_ATR_MULT,
+                    TRAIL_AFTER_R=s.TRAIL_AFTER_R, MAX_HOLD_DAYS=s.MAX_HOLD_DAYS,
+                    SELL_THRESHOLD=s.SELL_THRESHOLD, MIN_RR=s.MIN_RR)
+    EXITS = {
+        "baseline": {},
+        "stop 2.0 ATR": dict(ATR_STOP_MULT=2.0),
+        "stop 2.5 ATR": dict(ATR_STOP_MULT=2.5),
+        "trail 4 ATR": dict(TRAIL_ATR_MULT=4.0),
+        "trail 2 ATR": dict(TRAIL_ATR_MULT=2.0),
+        "hold up to 80 days": dict(MAX_HOLD_DAYS=80),
+        "hold up to 120 days": dict(MAX_HOLD_DAYS=120),
+        "no score exit": dict(SELL_THRESHOLD=-99),
+        "trail from +2R": dict(TRAIL_AFTER_R=2.0),
+        "min R:R 1.5": dict(MIN_RR=1.5),
+        "min R:R 3.0": dict(MIN_RR=3.0),
+        "stop 2.5, trail 4, hold 120": dict(ATR_STOP_MULT=2.5, TRAIL_ATR_MULT=4.0, MAX_HOLD_DAYS=120),
+        "same + no score exit": dict(ATR_STOP_MULT=2.5, TRAIL_ATR_MULT=4.0, MAX_HOLD_DAYS=120, SELL_THRESHOLD=-99),
+    }
+    for name, cfg in EXITS.items():
+        for k, v in {**defaults, **cfg}.items():
+            setattr(s, k, v)
+        if "ATR_STOP_MULT" in cfg:
+            for k in dfs:
+                d = s.add_indicators(raw[k])
+                d["is_coil"] = False
+                dfs[k] = d
+        run(name)
+        if "ATR_STOP_MULT" in cfg:
+            for k, v in defaults.items():
+                setattr(s, k, v)
+            for k in dfs:
+                d = s.add_indicators(raw[k])
+                d["is_coil"] = False
+                dfs[k] = d
