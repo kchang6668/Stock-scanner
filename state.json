@@ -1,4 +1,45 @@
 {
-  "alerts": {},
+  "alerts": {
+    "BILL": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "CPA": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "LMT": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "LTH": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "MHK": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "RYTM": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "SLS": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "SN": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "TREX": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "ZS": {
+      "date": "2026-12-14",
+      "kind": "trend"
+    }
+  },
   "stops": {}
 }
