@@ -1327,7 +1327,8 @@ def squeeze_data(main: dict | None = None, period: str = sq.SQ_PERIOD) -> dict:
 
 def run_squeeze(main_data: dict, state: dict, today: date):
     data = squeeze_data(main_data)
-    blocks, new, rows, n_ign, n_radar = sq.scan_squeeze(data, state, today, RISK_PER_TRADE, MAX_POSITION)
+    blocks, new, rows, n_ign, n_radar = sq.scan_squeeze(data, state, today, RISK_PER_TRADE, MAX_POSITION,
+                                                        short_fn=short_interest)
     print(f"Squeeze: {len(data)} stocks checked, {n_ign} ignition, {n_radar} radar")
     if not blocks:
         return rows, {}

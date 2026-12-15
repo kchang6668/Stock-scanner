@@ -33,6 +33,8 @@ RADAR_DRAWDOWN = 0.60          # >= 60% below the 52-week high
 RADAR_VOL_MULT = 1.5           # 5-day average volume >= 1.5x the prior 50-day average
 RADAR_UPDOWN = 1.8             # 10-day volume on up days / volume on down days
 RADAR_MAX_RUN = 0.20           # not up more than 20% over 10 sessions (hasn't run yet)
+RADAR_MIN_RUN = -0.05          # ...and not falling: a sliding stock with one big day isn't accumulation
+RADAR_BUSY_DAYS = 3            # at least 3 of the last 5 days on >= 1.2x normal volume (steady, not one spike)
 RADAR_COOLDOWN = 10
 
 IGN_MIN_GAIN = 0.10            # day's close >= +10%
@@ -72,6 +74,7 @@ def add_sq(df: pd.DataFrame) -> pd.DataFrame:
     df["updown"] = up / dn.replace(0, np.nan)
     df["vol_x"] = v / df["vol50"]
     df["vol5_x"] = v.rolling(5).mean() / df["vol50"]
+    df["busy5"] = (v > 1.2 * df["vol50"]).astype(int).rolling(5).sum()
     rng = (h - l).replace(0, np.nan)
     df["close_pos"] = (c - l) / rng
     df["hi20_prior"] = h.rolling(20).max().shift(1)
@@ -88,7 +91,8 @@ def add_sq(df: pd.DataFrame) -> pd.DataFrame:
     )
     df["radar"] = (
         band & (df["drawdown"] >= RADAR_DRAWDOWN) & (df["vol5_x"] >= RADAR_VOL_MULT)
-        & (df["updown"] >= RADAR_UPDOWN) & (df["run10"] < RADAR_MAX_RUN) & (c > df["ema20"])
+        & (df["updown"] >= RADAR_UPDOWN) & df["run10"].between(RADAR_MIN_RUN, RADAR_MAX_RUN, inclusive="left")
+        & (df["busy5"] >= RADAR_BUSY_DAYS) & (c > df["ema20"])
         & ~df["ignition"]
     )
     df["ign_trigger"] = h * (1 + IGN_TRIGGER_BUFFER)
@@ -98,7 +102,8 @@ def add_sq(df: pd.DataFrame) -> pd.DataFrame:
 
 # ----------------------------- LIVE SCAN -------------------------------
 def _fuel(sym: str) -> dict:
-    """Float / short interest from Yahoo. Slow, so only for the alerts about to be sent."""
+    """Float / short interest from Yahoo. Often blocked on GitHub's runners ("Invalid Crumb"),
+    so FINRA short interest (scan_squeeze's short_fn) is the main source; this only adds float."""
     try:
         import yfinance as yf
         i = yf.Ticker(sym).info or {}
@@ -118,6 +123,8 @@ def _fuel_text(f: dict) -> str:
         bits.append(f"short {f['short_pct'] * 100:.0f}% of float")
     if f.get("short_ratio") is not None:
         bits.append(f"days to cover {f['short_ratio']:.1f}")
+    if f.get("finra_short"):
+        bits.append(f"{f['finra_short'] / 1e6:,.1f}M sh short (FINRA {f['finra_date']})")
     return " | ".join(bits)
 
 
@@ -130,8 +137,8 @@ def _fuel_score(f: dict) -> float:
     sp = f.get("short_pct")
     if sp is not None:
         s += 2 if sp >= 0.20 else 1 if sp >= 0.10 else 0
-    if (f.get("short_ratio") or 0) >= 3:
-        s += 1
+    dtc = f.get("short_ratio") or 0
+    s += 2 if dtc >= 5 else 1 if dtc >= 3 else 0
     return s
 
 
@@ -140,8 +147,10 @@ def _cooling(state: dict, sym: str, today: date, days: int) -> bool:
     return bool(a) and (today - date.fromisoformat(a["date"])).days < days
 
 
-def scan_squeeze(data: dict, state: dict, today: date, risk_dollars: float, max_position: float):
-    """Returns (blocks for the push, new state entries, json rows for latest_scan.json)."""
+def scan_squeeze(data: dict, state: dict, today: date, risk_dollars: float, max_position: float,
+                 short_fn=None):
+    """Returns (blocks for the push, new state entries, json rows, #ignition, #radar).
+    short_fn(symbols) -> {sym: (shares short, settlement date)} (FINRA)."""
     radar, ign = [], []
     for sym, raw in data.items():
         if raw is None or len(raw) < 130:
@@ -153,7 +162,7 @@ def scan_squeeze(data: dict, state: dict, today: date, risk_dollars: float, max_
         last = d.iloc[-1]
         row = dict(symbol=sym, close=float(last["close"]), chg1=float(last["chg1"]), vol_x=float(last["vol_x"]),
                    drawdown=float(last["drawdown"]), run10=float(last["run10"]), atr=float(last["atr"]),
-                   vol5_x=float(last["vol5_x"]), updown=float(last["updown"]) if pd.notna(last["updown"]) else None,
+                   vol5_x=float(last["vol5_x"]), vol_avg20=float(d["volume"].tail(20).mean()), updown=float(last["updown"]) if pd.notna(last["updown"]) else None,
                    asof=str(d.index[-1].date()))
         if bool(last["ignition"]) and not _cooling(state, sym, today, IGN_COOLDOWN):
             trig, stop = float(last["ign_trigger"]), float(last["ign_stop"])
@@ -172,8 +181,20 @@ def scan_squeeze(data: dict, state: dict, today: date, risk_dollars: float, max_
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(8) as ex:
         fuel = dict(ex.map(lambda r: (r["symbol"], _fuel(r["symbol"])), cand))
+    si = {}
+    if short_fn is not None and cand:
+        try:
+            si = short_fn([r["symbol"] for r in cand])
+        except Exception as exc:
+            print(f"  squeeze short interest unavailable ({exc})")
     for r in ign + radar:
-        r["fuel"] = fuel.get(r["symbol"], {})
+        f = {k: v for k, v in fuel.get(r["symbol"], {}).items() if v is not None}
+        if r["symbol"] in si:
+            sh, dt = si[r["symbol"]]
+            f["finra_short"], f["finra_date"] = sh, dt
+            if f.get("short_ratio") is None and r["vol_avg20"] > 0:
+                f["short_ratio"] = sh / r["vol_avg20"]   # days to cover at the 20-day average volume
+        r["fuel"] = f
         r["fuel_score"] = _fuel_score(r["fuel"])
     ign = sorted(ign[:MAX_IGNITION * 2], key=lambda r: (-r["fuel_score"], -r["vol_x"]))[:MAX_IGNITION]
     radar = sorted(radar[:n_radar], key=lambda r: (-r["fuel_score"], -r["vol5_x"]))[:MAX_RADAR]
