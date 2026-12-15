@@ -232,7 +232,8 @@ function marketBanner() {
     return el("div", { class: "banner ok" }, el("b", {}, "Market filter: breakouts ON"), lv);
   return el("div", { class: "banner bad" }, el("b", {}, "Market filter: breakouts PAUSED"),
     lv, el("div", { class: "small", style: "margin-top:4px" },
-      "Breakout alerts need price above the 50-day, and the 50-day above the 200-day. Paused setups are listed for information."));
+      "Breakout alerts need price above the 50-day, and the 50-day above the 200-day. Paused setups are listed for information. "
+      + "REVERSAL alerts (stocks turning up from a pullback) are active instead, on the Buys tab."));
 }
 
 function oddsCell(label, v, cls = "") {
@@ -248,12 +249,13 @@ function tags(s) {
   if (s.days_to_cover != null && s.days_to_cover >= 5) t.push(el("span", { class: "tag a" }, "heavily shorted"));
   if (s.earnings_in_sessions != null && s.earnings_in_sessions <= 12) t.push(el("span", { class: "tag r" }, "earnings soon"));
   if (s.young) t.push(el("span", { class: "tag a" }, "new listing"));
+  if (s.kind === "rev") t.push(el("span", { class: "tag" }, "reversal"));
   if (s.stop_pct != null && s.stop_pct < 1.5) t.push(el("span", { class: "tag a" }, "tight stop – check for a deal"));
   return t;
 }
 
 function card(s) {
-  const isBuy = s.kind === "buy";
+  const isBuy = s.kind === "buy" || s.kind === "rev";
   return el("div", { class: "card", onclick: () => detail(s) },
     el("div", { class: "row" },
       el("div", {}, el("span", { class: "sym" }, s.symbol), tags(s)),
@@ -283,7 +285,7 @@ function render() {
   $("#status").textContent = `Scan ${ago(data.generated_at)} · prices as of ${data.data_date || "?"} · ${data.scanned} stocks`
     + (fresh > 30 ? " · no newer scan yet" : "");
   const brk = (data.breakouts || []).length, paused = (data.paused_breakouts || []).length;
-  $("#n-buys").textContent = (data.buys || []).length;
+  $("#n-buys").textContent = (data.buys || []).length + (data.reversals || []).length;
   $("#n-breakouts").textContent = brk || (paused ? paused : 0);
   $("#n-positions").textContent = (data.positions || []).length || (data.position_alerts || []).length;
   const tg = data.track && data.track.groups ? Object.values(data.track.groups) : [];
@@ -304,6 +306,9 @@ function renderBody() {
   if (tab === "buys") {
     kids = [
       section("TREND buys, ranked by breakout odds", data.buys || [], "No new TREND buys in this scan."),
+      (data.reversals || []).length || (data.market && !data.market.breakouts_allowed)
+        ? section("Reversals (weak-market signal)", data.reversals || [], "No stocks turning up from a pullback in this scan.") : null,
+      (data.more_reversals || []).length ? section("Also qualified reversals (not pushed)", data.more_reversals, "") : null,
       (data.more_buys || []).length ? section("Also qualified (not pushed)", data.more_buys, "") : null,
       (data.skipped_for_earnings || []).length
         ? [el("h2", {}, "Skipped for earnings"), el("div", { class: "list" }, data.skipped_for_earnings.map((t) => el("p", {}, t)))] : null,
@@ -411,7 +416,7 @@ function resultsView() {
     + "stop, 4 ATR trail after +1R, 40-session limit). These are the scanner's results, not your own trades.")];
   out.push(el("h2", {}, "By signal type"));
   for (const [k, g] of Object.entries(t.groups))
-    out.push(statBlock(k, g, k.startsWith("TREND") ? bt.trend : bt.coil));
+    out.push(statBlock(k, g, k.startsWith("TREND") ? bt.trend : k.startsWith("Reversal") ? bt.rev : bt.coil));
   if (t.trend_by_odds && Object.keys(t.trend_by_odds).length) {
     out.push(el("h2", {}, "TREND by breakout odds (backtest: higher odds did better)"));
     for (const [k, g] of Object.entries(t.trend_by_odds)) out.push(statBlock(k, g, null));
@@ -429,10 +434,11 @@ function resultsView() {
     const label = { waiting: "waiting", open: "open", closed: "closed", expired: "no breakout", skipped: "not entered" };
     out.push(el("div", { class: "list" }, recs.map((r) => {
       const grp = r.group === "alert" ? "" : r.group === "paused" ? " · paused" : " · not pushed";
+      const kindName = r.kind === "trend" ? "TREND" : r.kind === "rev" ? "reversal" : "breakout";
       const why = r.status === "closed" ? ` · ${r.exit_reason} ${r.exit_date}` : r.reason ? ` · ${r.reason}` : "";
       const rv = r.r == null ? "" : signR(r.r);
       return el("div", { class: "rec" },
-        el("div", {}, el("b", {}, r.symbol), ` ${r.kind === "trend" ? "TREND" : "breakout"} ${r.signal_date}`,
+        el("div", {}, el("b", {}, r.symbol), ` ${kindName} ${r.signal_date}`,
           el("div", { class: "small" }, `${label[r.status] || r.status}${grp}${why}`
             + (r.p_fill != null ? ` · odds ${pct(r.p_fill)}` : ""))),
         el("div", { class: "r " + (r.r > 0 ? "pos" : r.r < 0 ? "neg" : "") }, rv));
@@ -442,7 +448,7 @@ function resultsView() {
 }
 
 function detail(s) {
-  const isBuy = s.kind === "buy";
+  const isBuy = s.kind === "buy" || s.kind === "rev";
   const kv = [];
   const add = (k, v) => { if (v != null && v !== "") kv.push(el("dt", {}, k), el("dd", {}, v)); };
   add("Close", fmt(s.close));
@@ -459,7 +465,12 @@ function detail(s) {
     add("Last report", `${s.earnings_since} sessions ago, ${s.earnings_surprise_pct > 0 ? "+" : ""}${fmt(s.earnings_surprise_pct, 0)}% surprise`);
   add("Prices as of", s.asof);
 
-  const plan = isBuy
+  const plan = s.kind === "rev"
+    ? [el("b", {}, "Reversal plan (" + (s.rule || "") + ")"), el("br"),
+       `Buy at the next open, limit ${fmt(s.entry_limit)} (skip if it opens higher).`, el("br"),
+       `Stop ${fmt(s.stop)} (${fmt(s.stop_pct, 1)}% below the close, under the 10-day low). Start trailing (4 ATR) once it reaches ${fmt(s.trail_from)}.`, el("br"),
+       "Only sent while SPY is not in an uptrend: tested +0.27R to +0.52R per trade in those markets."]
+    : isBuy
     ? [el("b", {}, "TREND buy plan"), el("br"),
        `Buy at the next open, limit ${fmt(s.entry_limit)} (skip if it opens higher).`, el("br"),
        `Stop ${fmt(s.stop)} (${fmt(s.stop_pct, 1)}% below the close). Start trailing (4 ATR) once it reaches ${fmt(s.trail_from)}.`]
