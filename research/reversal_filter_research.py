@@ -15,7 +15,6 @@ import json
 import sys
 import time
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -180,8 +179,7 @@ def earnings_for(sym):
 
 
 syms = sorted(tr["sym"].unique())
-with ThreadPoolExecutor(8) as ex:
-    earn = {k: e for k, e in ex.map(earnings_for, syms) if e is not None}
+earn = {}  # follow-up run: earnings skipped (no consistent effect in the first run)
 log(f"earnings dates for {len(earn)} of {len(syms)} stocks")
 
 FINRA = "https://api.finra.org/data/group/otcMarket/name/consolidatedShortInterest"
@@ -275,6 +273,28 @@ print(f"{'':52}{'2016-2023':<46}last 3 years")
 print(f"{'All reversal trades':52}{stat(old):<46}{stat(new)}")
 for rule in ("reclaim", "higher_low"):
     print(f"{'  rule: ' + rule:52}{stat(old[old.rule == rule]):<46}{stat(new[new.rule == rule])}")
+
+COMBOS = {
+    "M1 SPY above its 10-day": lambda g: g.spy_above10 == 1,
+    "M2 SPY at least 3% below its 60-day high": lambda g: g.spy_dd60 > 0.03,
+    "M3 VIX at least 25% off its 15-day peak": lambda g: g.vix_off_peak > 0.25,
+    "M1 + M2": lambda g: (g.spy_above10 == 1) & (g.spy_dd60 > 0.03),
+    "M1 or M3": lambda g: (g.spy_above10 == 1) | (g.vix_off_peak > 0.25),
+    "(M1 or M3) + M2": lambda g: ((g.spy_above10 == 1) | (g.vix_off_peak > 0.25)) & (g.spy_dd60 > 0.03),
+    "M1 + M2 + days to cover <= 5": lambda g: (g.spy_above10 == 1) & (g.spy_dd60 > 0.03) & ~(g.dtc > 5),
+    "M1 + M2 + RSI <= 65": lambda g: (g.spy_above10 == 1) & (g.spy_dd60 > 0.03) & (g.rsi <= 65),
+    "M1 + M2 + depth >= 15%": lambda g: (g.spy_above10 == 1) & (g.spy_dd60 > 0.03) & (g.dd60 >= 0.15),
+    "M1 + M2 + dtc <= 5 + RSI <= 65 + vol < 3x": lambda g: (g.spy_above10 == 1) & (g.spy_dd60 > 0.03) & ~(g.dtc > 5) & (g.rsi <= 65) & (g.vol_r < 3),
+}
+print("\n== Combined filters (current exits)")
+yrs_old = max((old["sig"].max() - old["sig"].min()).days / 365, 1)
+yrs_new = max((new["sig"].max() - new["sig"].min()).days / 365, 1)
+for name, f in COMBOS.items():
+    a, b = old[f(old)], new[f(new)]
+    print(f"  {name:50}{stat(a):<46}{stat(b)}   (~{len(a) / yrs_old:.0f} and {len(b) / yrs_new:.0f} a year)")
+    for ex in ("B sell half at +1R, rest to breakeven + trail", "D trail 3 ATR after +1R"):
+        if name == "M1 + M2":
+            print(f"    with exit {ex:40}{stat(a, ex):<46}{stat(b, ex)}")
 
 print("\n== Exit variants (same entries)")
 for name in EXITS:
