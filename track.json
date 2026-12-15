@@ -16,7 +16,7 @@
    "status": "waiting",
    "trigger": 19.3393,
    "stop": 17.878,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -35,7 +35,7 @@
    "status": "waiting",
    "trigger": 100.4604,
    "stop": 91.9524,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -54,8 +54,8 @@
    "status": "open",
    "trigger": 171.0008,
    "stop": 160.8148,
-   "bars_since": 1,
-   "new_high": true,
+   "bars_since": 0,
+   "new_high": null,
    "entry_date": "2026-12-14",
    "entry": 171.0863,
    "risk": 10.186,
@@ -80,7 +80,7 @@
    "status": "waiting",
    "trigger": 115.7857,
    "stop": 107.0663,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -99,7 +99,7 @@
    "status": "waiting",
    "trigger": 209.9798,
    "stop": 195.0974,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -118,7 +118,7 @@
    "status": "waiting",
    "trigger": 197.3471,
    "stop": 195.4762,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -137,7 +137,7 @@
    "status": "waiting",
    "trigger": 104.4493,
    "stop": 96.8573,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -156,7 +156,7 @@
    "status": "waiting",
    "trigger": 217.9377,
    "stop": 202.7243,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -175,7 +175,7 @@
    "status": "waiting",
    "trigger": 734.8641,
    "stop": 690.7348,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -194,7 +194,7 @@
    "status": "waiting",
    "trigger": 109.0489,
    "stop": 102.1073,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -213,7 +213,7 @@
    "status": "waiting",
    "trigger": 87.4073,
    "stop": 85.4051,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -232,7 +232,7 @@
    "status": "waiting",
    "trigger": 89.9198,
    "stop": 81.6695,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -251,7 +251,7 @@
    "status": "waiting",
    "trigger": 55.8358,
    "stop": 51.2264,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -270,7 +270,7 @@
    "status": "waiting",
    "trigger": 323.4967,
    "stop": 308.6944,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -289,7 +289,7 @@
    "status": "waiting",
    "trigger": 682.8421,
    "stop": 650.0497,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -308,7 +308,7 @@
    "status": "waiting",
    "trigger": 65.2708,
    "stop": 60.3798,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -327,7 +327,7 @@
    "status": "waiting",
    "trigger": 209.5894,
    "stop": 194.5044,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -346,7 +346,7 @@
    "status": "waiting",
    "trigger": 178.4182,
    "stop": 169.5987,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -365,7 +365,7 @@
    "status": "waiting",
    "trigger": 149.6195,
    "stop": 136.4716,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -384,7 +384,7 @@
    "status": "waiting",
    "trigger": 62.032,
    "stop": 58.1108,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -403,7 +403,7 @@
    "status": "waiting",
    "trigger": 249.1935,
    "stop": 238.2202,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -422,7 +422,7 @@
    "status": "waiting",
    "trigger": 163.9037,
    "stop": 154.8531,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -441,7 +441,7 @@
    "status": "waiting",
    "trigger": 61.293,
    "stop": 57.7548,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
@@ -460,7 +460,7 @@
    "status": "waiting",
    "trigger": 35.6957,
    "stop": 32.6014,
-   "bars_since": 1,
+   "bars_since": 0,
    "new_high": null
   },
   {
