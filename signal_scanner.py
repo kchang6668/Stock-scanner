@@ -485,7 +485,8 @@ def load_holdings() -> tuple[dict, list[str]]:
             entry, stop = float(h["entry"]), float(h["stop"])
             if not 0 < stop < entry:
                 raise ValueError("stop must be below entry")
-            holdings[sym.upper()] = dict(entry=entry, stop=stop, date=h.get("date"), kind=h.get("kind", "trend"))
+            holdings[sym.upper()] = dict(entry=entry, stop=stop, date=h.get("date"), kind=h.get("kind", "trend"),
+                                         shares=h.get("shares"))
         except Exception as exc:
             notes.append(f"holdings.json: {sym} ignored ({exc})")
     return holdings, notes
@@ -564,6 +565,35 @@ def format_coil(a: dict) -> str:
 
 
 # ---------------------------- HOLDINGS CHECK --------------------------
+def holding_status(sym: str, h: dict, df: pd.DataFrame, state: dict) -> dict:
+    """Where an open position stands, with the same trailing rule as check_holding (for the app)."""
+    last = df.iloc[-1]
+    pos = dict(entry=h["entry"], stop=h["stop"], risk=h["entry"] - h["stop"], high=h["entry"], armed=False)
+    edate = pd.Timestamp(h["date"]) if h.get("date") else df.index[-1]
+    since = df[df.index >= edate]
+    stopped = None
+    for ts, row in since.iterrows():
+        if row["low"] <= pos["stop"]:
+            stopped = str(ts.date())
+            break
+        update_trail(pos, row["high"], row["atr"])
+    close = float(last["close"])
+    sh = h.get("shares")
+    return dict(
+        symbol=sym, kind=h["kind"], shares=sh, entry=_num(h["entry"]), entry_date=h.get("date"),
+        close=_num(close), asof=str(df.index[-1].date()),
+        r_now=_num((close - h["entry"]) / pos["risk"], 2),
+        pnl=_num((close - h["entry"]) * sh, 0) if sh else None,
+        pnl_pct=_num((close / h["entry"] - 1) * 100, 2),
+        stop_initial=_num(h["stop"]), stop_now=_num(pos["stop"]), stop_told=_num(state["stops"].get(sym, h["stop"])),
+        stop_dist_pct=_num((close - pos["stop"]) / close * 100, 1),
+        risk_now=_num((close - pos["stop"]) * sh, 0) if sh else None,
+        trailing=bool(pos["armed"]), trail_from=_num(h["entry"] + TRAIL_AFTER_R * pos["risk"]),
+        high_since=_num(pos["high"]), sessions_held=max(len(since) - 1, 0), max_sessions=MAX_HOLD_DAYS,
+        stop_hit_on=stopped, score=_num(last["score"], 0),
+    )
+
+
 def check_holding(sym: str, h: dict, df: pd.DataFrame, news: float, state: dict):
     """Replay the trailing-stop rule since entry. Returns (kind, text, new_stop_or_None).
     kind is 'exit', 'raise' or None."""
@@ -967,6 +997,7 @@ def write_latest(**k):
         more_breakouts=[setup_json(a, "coil") for a in k["more_coils"]],
         paused_breakouts=[setup_json(a, "coil") for a in k["paused"]],
         position_alerts=k["exits"] + k["raises"],
+        positions=k.get("positions", []),
         skipped_for_earnings=k["skipped_earn"],
         recently_alerted=k["recent"], notes=k["notes"],
         track=k.get("track"),
@@ -1003,10 +1034,20 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
     if MARKET_SYMBOL and REQUIRE_MARKET_UPTREND and not mkt_ok:
         notes.append(f"Market filter: {MARKET_SYMBOL} below 200 EMA (buys suppressed)")
 
+    spy_date = str(spy_df.index[-1].date()) if spy_df is not None and not spy_df.empty else None
+    try:
+        prev_date = json.loads(LATEST_FILE.read_text()).get("data_date")
+    except Exception:
+        prev_date = None
+    if spy_date and prev_date and spy_date < prev_date:
+        print(f"Yahoo returned prices up to {spy_date}, older than the last scan's {prev_date}. "
+              "Nothing sent or saved; run again later.")
+        return
+
     symbols = list(dict.fromkeys(get_universe(universe_mode) + WATCHLIST + list(holdings)))
     data = load_data(symbols)
 
-    buys, coils, exits, raises, recent, paused = [], [], [], [], [], []
+    buys, coils, exits, raises, recent, paused, positions = [], [], [], [], [], [], []
     new_alerts, new_stops = {}, {}
 
     for sym in symbols:
@@ -1039,6 +1080,10 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
 
         # --- positions you hold: sell / trailing-stop alerts ---
         if sym in holdings:
+            try:
+                positions.append(holding_status(sym, holdings[sym], df, state))
+            except Exception as exc:
+                notes.append(f"{sym}: position status failed ({exc})")
             kind, text, new_stop = check_holding(sym, holdings[sym], df, news, state)
             if kind == "exit":
                 exits.append(text)
@@ -1160,9 +1205,8 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
         print(f"(live results not updated: {exc})")
     try:
         write_latest(track=track_summary_, spy=spy_df.iloc[-1] if spy_df is not None and not spy_df.empty else None,
-                     data_date=max((str(a.get("asof")) for a in buys + coils + paused + more_buys + more_coils),
-                                   default=str(spy_df.index[-1].date()) if spy_df is not None and not spy_df.empty
-                                   else None),
+                     data_date=spy_date or max((str(a.get("asof")) for a in buys + coils + paused), default=None),
+                     positions=positions,
                      universe=universe_mode, scanned=len(symbols), pushed=bool(ok),
                      coil_mkt_ok=coil_mkt_ok, mkt_ok=mkt_ok, buys=buys, coils=coils, more_buys=more_buys,
                      more_coils=more_coils, paused=paused, exits=exits, raises=raises,
