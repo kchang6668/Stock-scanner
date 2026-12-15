@@ -6,6 +6,9 @@ you when to sell. It does NOT place trades. Alerts go to your iPhone via ntfy.
            or a fresh volume-backed breakout.
   COIL   : tight base just under the 60-day high. You place a buy-stop above the high,
            so you are in as it breaks out.
+  SQUEEZE: (squeeze.py, --universe all only) low-priced $1-20 names the rules above skip:
+           RADAR = volume building in a beaten-down stock before it moves, IGNITION = day 1 of a
+           +10% / 3x-volume run with a buy-stop plan. Pushed as a separate, speculative message.
   SELL   : for stocks listed in holdings.json: stop hit, trend broken, time exit, and
            "RAISE STOP" alerts as the trailing stop moves up.
 
@@ -22,6 +25,7 @@ Usage (run after the close; orders are for the next session):
     python signal_scanner.py                   # scan WATCHLIST, push alerts
     python signal_scanner.py --backtest        # backtest the rules on WATCHLIST
     python signal_scanner.py --universe sp500  # scan / backtest the S&P 500
+    python signal_scanner.py --squeeze-backtest  # test the SQUEEZE rules on every $1-20 stock
 """
 import argparse
 import json
@@ -36,6 +40,7 @@ import numpy as np
 import pandas as pd
 
 import breakout_model as bm
+import squeeze as sq
 
 HERE = Path(__file__).resolve().parent
 TRACK_FILE = HERE / "track.json"           # every alert and how it actually played out (live results)
@@ -157,6 +162,7 @@ def get_universe(mode: str) -> list[str]:
 
 
 NASDAQ_TRADER = "https://www.nasdaqtrader.com/dynamic/SymDir/"
+SQUEEZE_SYMBOLS: list[str] = []   # filled by all_us_stocks(): $1-20 names below the main liquidity rule
 _EXCLUDE_NAMES = r"Warrant|\bUnits?\b|\bRights?\b|Preferred|Depositary Shares? Representing|\bNotes? due|Debenture|Trust Pref"
 
 
@@ -187,8 +193,10 @@ def all_us_stocks() -> list[str]:
     symbols = sorted(set(pd.concat(frames)))
     print(f"All-market: {len(symbols)} listed common stocks, checking price / liquidity ...")
 
-    # cheap first pass: one month of data, keep names that pass (half) the liquidity rule
+    # cheap first pass: one month of data, keep names that pass (half) the liquidity rule.
+    # Low-priced names that fail it but fit the SQUEEZE rules (squeeze.py) are kept separately.
     keep = []
+    SQUEEZE_SYMBOLS.clear()
     for i in range(0, len(symbols), 200):
         batch = symbols[i:i + 200]
         try:
@@ -202,12 +210,17 @@ def all_us_stocks() -> list[str]:
             try:
                 d = raw[s] if isinstance(raw.columns, pd.MultiIndex) else raw
                 d = d.dropna()
-                if len(d) >= 10 and d["Close"].iloc[-1] >= MIN_PRICE and \
-                        (d["Close"] * d["Volume"]).tail(20).mean() >= 0.5 * MIN_DOLLAR_VOL_20D:
+                if len(d) < 10:
+                    continue
+                px, dv = d["Close"].iloc[-1], (d["Close"] * d["Volume"]).tail(20).mean()
+                if px >= MIN_PRICE and dv >= 0.5 * MIN_DOLLAR_VOL_20D:
                     keep.append(s)
+                elif sq.SQ_MIN_PRICE <= px <= sq.SQ_MAX_PRICE and dv >= 0.5 * sq.SQ_MIN_DOLLAR_VOL:
+                    SQUEEZE_SYMBOLS.append(s)
             except Exception:
                 pass
-    print(f"All-market: {len(keep)} pass the price / liquidity pre-filter")
+    print(f"All-market: {len(keep)} pass the price / liquidity pre-filter, "
+          f"{len(SQUEEZE_SYMBOLS)} more low-priced names for the SQUEEZE scan")
     return keep or WATCHLIST
 
 
@@ -1050,6 +1063,7 @@ def write_latest(**k):
         skipped_for_earnings=k["skipped_earn"],
         recently_alerted=k["recent"], notes=k["notes"],
         track=k.get("track"),
+        squeeze=k.get("squeeze", []),
     )
     tmp = LATEST_FILE.with_suffix(".tmp")
     tmp.write_text(json.dumps(out, indent=1, default=str))
@@ -1255,6 +1269,13 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
         print("\n" + "\n\n".join(body))
         ok = notify("No new setups", body) if SEND_EMPTY else False
 
+    sq_rows, sq_new = [], {}
+    if universe_mode == "all":
+        try:
+            sq_rows, sq_new = run_squeeze(data, state, today)
+        except Exception as exc:  # the squeeze scan must never stop the main alerts
+            print(f"(squeeze scan failed: {exc})")
+
     track_summary_ = None
     try:
         track = load_track()
@@ -1277,16 +1298,47 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
                      coil_mkt_ok=coil_mkt_ok, mkt_ok=mkt_ok, buys=buys, coils=coils, more_buys=more_buys,
                      revs=revs, more_revs=more_revs,
                      more_coils=more_coils, paused=paused, exits=exits, raises=raises,
-                     skipped_earn=skipped_earn, recent=recent, notes=notes)
+                     skipped_earn=skipped_earn, recent=recent, notes=notes, squeeze=sq_rows)
     except Exception as exc:  # the app file must never stop alerts from being recorded
         print(f"(could not save {LATEST_FILE.name}: {exc})")
 
+    state["alerts"].update(sq_new)  # squeeze alerts went out in their own message
     if ok:  # only remember alerts that actually reached your phone
         state["alerts"].update(new_alerts)
         state["stops"].update(new_stops)
         for sym, h in holdings.items():
             state["stops"].setdefault(sym, h["stop"])
+    if ok or sq_new:
         save_state(state, holdings, today)
+
+
+# ---------------------------- SQUEEZE ---------------------------------
+def squeeze_data(main: dict | None = None, period: str = sq.SQ_PERIOD) -> dict:
+    """Low-priced names from the all-market list, plus main-scan names priced <= SQ_MAX_PRICE."""
+    if not SQUEEZE_SYMBOLS:
+        all_us_stocks()
+    main = main or {}
+    out = {s: d for s, d in main.items() if not d.empty and d["close"].iloc[-1] <= sq.SQ_MAX_PRICE}
+    need = [s for s in SQUEEZE_SYMBOLS if s not in out]
+    print(f"Squeeze: downloading {len(need)} low-priced names ...")
+    out.update(load_data(need, period=period))
+    return out
+
+
+def run_squeeze(main_data: dict, state: dict, today: date):
+    data = squeeze_data(main_data)
+    blocks, new, rows, n_ign, n_radar = sq.scan_squeeze(data, state, today, RISK_PER_TRADE, MAX_POSITION)
+    print(f"Squeeze: {len(data)} stocks checked, {n_ign} ignition, {n_radar} radar")
+    if not blocks:
+        return rows, {}
+    print("\n" + "\n\n".join(blocks))
+    ok = notify(f"Squeeze: {n_ign} ignition, {n_radar} radar", blocks, high=n_ign > 0)
+    return rows, (new if ok else {})
+
+
+def squeeze_backtest():
+    all_us_stocks()  # fills SQUEEZE_SYMBOLS
+    sq.backtest_squeeze(load_data(SQUEEZE_SYMBOLS, period="3y"), summarize)
 
 
 # ---------------------------- BACKTEST --------------------------------
@@ -1442,9 +1494,13 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--backtest", action="store_true")
     ap.add_argument("--train", action="store_true", help="fit breakout_model.json (use with --universe all)")
+    ap.add_argument("--squeeze-backtest", action="store_true",
+                    help="test the low-priced SQUEEZE radar / ignition rules on the whole market")
     ap.add_argument("--universe", choices=["watchlist", "sp500", "nasdaq100", "all"], default=DEFAULT_UNIVERSE)
     args = ap.parse_args()
-    if args.train:
+    if args.squeeze_backtest:
+        squeeze_backtest()
+    elif args.train:
         train_model(args.universe)
     elif args.backtest:
         backtest(args.universe)

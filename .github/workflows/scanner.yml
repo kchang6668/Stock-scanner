@@ -16,6 +16,10 @@ on:
         description: "Refit the breakout odds model (breakout_model.json) instead of scanning"
         type: boolean
         default: false
+      squeeze_backtest:
+        description: "Test the low-priced SQUEEZE radar / ignition rules instead of scanning"
+        type: boolean
+        default: false
       universe:
         description: "Universe to use (all, watchlist, nasdaq100, sp500)"
         type: string
@@ -53,6 +57,8 @@ jobs:
           UNIVERSE="${{ github.event.inputs.universe || 'all' }}"
           if [ "${{ github.event.inputs.train }}" = "true" ] || [ "${{ github.event.schedule }}" = "40 22 1 * *" ]; then
             python signal_scanner.py --train --universe all
+          elif [ "${{ github.event.inputs.squeeze_backtest }}" = "true" ]; then
+            python signal_scanner.py --squeeze-backtest
           elif [ "${{ github.event.inputs.backtest }}" = "true" ]; then
             python signal_scanner.py --backtest --universe "$UNIVERSE"
           else
@@ -62,7 +68,7 @@ jobs:
       # Without this, state.json is thrown away with the runner, so the 10-day alert
       # cooldown and the "RAISE STOP" memory never work and you get the same alerts daily.
       - name: Save alert state / model
-        if: github.event.inputs.backtest != 'true'
+        if: github.event.inputs.backtest != 'true' && github.event.inputs.squeeze_backtest != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
