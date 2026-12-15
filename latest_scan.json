@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-15T14:42:28+00:00",
+ "generated_at": "2026-12-15T18:32:00+00:00",
  "data_date": "2026-12-14",
  "universe": "all",
- "scanned": 1704,
+ "scanned": 1706,
  "pushed": true,
  "market": {
   "symbol": "SPY",
@@ -16,6 +16,8 @@
  "breakouts": [],
  "more_buys": [],
  "more_breakouts": [],
+ "reversals": [],
+ "more_reversals": [],
  "paused_breakouts": [
   {
    "symbol": "WWD",
@@ -505,56 +507,7 @@
   }
  ],
  "position_alerts": [],
- "positions": [
-  {
-   "symbol": "DIS",
-   "kind": "coil",
-   "shares": 100,
-   "entry": 132.54,
-   "entry_date": "2026-12-14",
-   "close": 132.21,
-   "asof": "2026-12-14",
-   "r_now": -0.05,
-   "pnl": -33.0,
-   "pnl_pct": -0.25,
-   "stop_initial": 125.28,
-   "stop_now": 125.28,
-   "stop_told": 125.28,
-   "stop_dist_pct": 5.2,
-   "risk_now": 693.0,
-   "trailing": false,
-   "trail_from": 139.8,
-   "high_since": 133.06,
-   "sessions_held": 0,
-   "max_sessions": 40,
-   "stop_hit_on": null,
-   "score": 2.0
-  },
-  {
-   "symbol": "REPL",
-   "kind": "trend",
-   "shares": 300,
-   "entry": 24.04,
-   "entry_date": "2026-12-14",
-   "close": 24.12,
-   "asof": "2026-12-14",
-   "r_now": 0.04,
-   "pnl": 24.0,
-   "pnl_pct": 0.33,
-   "stop_initial": 22.0,
-   "stop_now": 22.0,
-   "stop_told": 22.0,
-   "stop_dist_pct": 8.8,
-   "risk_now": 636.0,
-   "trailing": false,
-   "trail_from": 26.08,
-   "high_since": 24.55,
-   "sessions_held": 0,
-   "max_sessions": 40,
-   "stop_hit_on": null,
-   "score": 3.0
-  }
- ],
+ "positions": [],
  "skipped_for_earnings": [],
  "recently_alerted": [
   "BILL",
@@ -565,13 +518,14 @@
   "LMT",
   "OPCH",
   "PAG",
+  "REPL",
   "ROIV",
   "RYTM",
   "SMMT",
   "ZS"
  ],
  "notes": [
-  "Market filter: SPY 697.43, 50-day avg 739.10, 200-day avg 730.24. Breakout-watch alerts need price > 50-day > 200-day, so they are paused; the best setups are listed in this alert for information.",
+  "Market filter: SPY 697.43, 50-day avg 739.10, 200-day avg 730.24. Breakout-watch alerts need price > 50-day > 200-day, so they are paused; the best setups are listed in this alert for information. REVERSAL alerts (stocks turning up from a pullback) are active instead.",
   "ANT: only 17 bars of history, needs 60",
   "MRNA: looked interesting but skipped (R:R / ADX / size filter)",
   "MSGR: only 38 bars of history, needs 60",
@@ -654,6 +608,11 @@
     "win_rate": 0.47,
     "avg_r": 0.15,
     "pf": 1.31
+   },
+   "rev": {
+    "win_rate": 0.55,
+    "avg_r": 0.39,
+    "pf": 2.1
    }
   },
   "records": [

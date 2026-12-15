@@ -109,8 +109,5 @@
       "kind": "trend"
     }
   },
-  "stops": {
-    "DIS": 125.28,
-    "REPL": 22.0
-  }
+  "stops": {}
 }
