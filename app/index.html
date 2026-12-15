@@ -285,7 +285,7 @@ function render() {
   const brk = (data.breakouts || []).length, paused = (data.paused_breakouts || []).length;
   $("#n-buys").textContent = (data.buys || []).length;
   $("#n-breakouts").textContent = brk || (paused ? paused : 0);
-  $("#n-positions").textContent = (data.position_alerts || []).length;
+  $("#n-positions").textContent = (data.positions || []).length || (data.position_alerts || []).length;
   const tg = data.track && data.track.groups ? Object.values(data.track.groups) : [];
   $("#n-results").textContent = tg.length ? tg.reduce((s, g) => s + g.closed, 0) : "–";
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
@@ -319,9 +319,17 @@ function renderBody() {
     kids = resultsView();
   } else if (tab === "positions") {
     const p = data.position_alerts || [];
-    kids = [el("h2", {}, "Sell / raise stop"),
+    const hold = data.positions || [];
+    kids = [
+      el("h2", {}, "Alerts"),
       p.length ? el("div", { class: "list" }, p.map((t) => el("p", {}, t)))
-               : el("div", { class: "empty" }, "No position alerts. Add your buys to holdings.json in the repo to get SELL and RAISE STOP alerts.")];
+               : el("div", { class: "empty", style: "padding:12px" }, hold.length ? "No SELL or RAISE STOP alerts: every position is within its plan." : "No position alerts."),
+      el("h2", {}, `Your positions (${hold.length})`),
+      hold.length ? hold.map(positionCard)
+        : el("div", { class: "empty" }, "No positions in holdings.json. Tell Claude what you bought (symbol, shares, average price) to add it."),
+      hold.length ? el("p", { class: "small" }, "Prices are the scanner's last daily close, not live quotes. Stops follow the scanner's rules: "
+        + "the initial stop until the price is +1R, then 4 ATR under the highest high.") : null,
+    ];
   } else {
     kids = [
       el("h2", {}, "Already alerted in the last 10 days"),
@@ -340,6 +348,34 @@ function renderBody() {
     ];
   }
   b.replaceChildren(...kids.flat(Infinity).filter(Boolean));
+}
+
+// ---------- positions ----------
+function positionCard(h) {
+  const cls = (v) => (v == null ? "" : v > 0 ? "pos" : v < 0 ? "neg" : "");
+  const money = (v) => (v == null ? "–" : (v < 0 ? "-$" : "+$") + Math.abs(Math.round(v)).toLocaleString());
+  const cell = (label, value, c = "") => el("div", {}, label, el("span", { class: c }, value));
+  const tagList = [];
+  if (h.stop_hit_on) tagList.push(el("span", { class: "tag r" }, "stop hit " + h.stop_hit_on));
+  else if (h.trailing) tagList.push(el("span", { class: "tag g" }, "trailing"));
+  if (h.stop_dist_pct != null && h.stop_dist_pct < 2 && !h.stop_hit_on) tagList.push(el("span", { class: "tag a" }, "near stop"));
+  tagList.push(el("span", { class: "tag" }, h.kind === "coil" ? "breakout trade" : "TREND trade"));
+  return el("div", { class: "card", style: "cursor:default" },
+    el("div", { class: "row" },
+      el("div", {}, el("span", { class: "sym" }, h.symbol), tagList),
+      el("div", { class: "price" }, `${fmt(h.close)} on ${h.asof}`)),
+    el("div", { class: "stats" },
+      cell("Shares", h.shares == null ? "–" : h.shares),
+      cell("Avg price", fmt(h.entry)),
+      cell("P/L", h.pnl == null ? `${fmt(h.pnl_pct)}%` : `${money(h.pnl)} (${h.pnl_pct > 0 ? "+" : ""}${fmt(h.pnl_pct)}%)`, cls(h.pnl_pct)),
+      cell("In R", signR(h.r_now), cls(h.r_now)),
+      cell("Stop now", fmt(h.stop_now)),
+      cell("To stop", h.stop_dist_pct == null ? "–" : fmt(h.stop_dist_pct, 1) + "%"),
+      cell("At risk", h.risk_now == null ? "–" : "$" + Math.round(h.risk_now).toLocaleString()),
+      cell("Trail starts", h.trailing ? "active" : fmt(h.trail_from)),
+      cell("Held", `${h.sessions_held} / ${h.max_sessions}`)),
+    h.stop_told != null && h.stop_now != null && h.stop_now > h.stop_told
+      ? el("div", { class: "small", style: "margin-top:8px" }, `Last stop sent to you: ${fmt(h.stop_told)}`) : null);
 }
 
 // ---------- live results ----------
