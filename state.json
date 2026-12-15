@@ -1,16 +1,40 @@
 {
   "alerts": {
+    "ADTN:sq": {
+      "date": "2026-12-15",
+      "kind": "radar"
+    },
     "AER": {
       "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "AJG": {
+      "date": "2026-12-15",
+      "kind": "trend"
+    },
+    "ARTV:sq": {
+      "date": "2026-12-15",
+      "kind": "radar"
+    },
+    "BAH": {
+      "date": "2026-12-15",
       "kind": "trend"
     },
     "BILL": {
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "BIOA:sq": {
+      "date": "2026-12-15",
+      "kind": "radar"
+    },
     "BIP": {
       "date": "2026-12-14",
       "kind": "trend"
+    },
+    "BYND:sq": {
+      "date": "2026-12-15",
+      "kind": "ignition"
     },
     "CPA": {
       "date": "2026-12-14",
@@ -23,6 +47,10 @@
     "EXLS": {
       "date": "2026-12-14",
       "kind": "trend"
+    },
+    "FAC:sq": {
+      "date": "2026-12-15",
+      "kind": "radar"
     },
     "FTNT": {
       "date": "2026-12-14",
@@ -38,6 +66,14 @@
     },
     "GXO": {
       "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "HAS": {
+      "date": "2026-12-15",
+      "kind": "trend"
+    },
+    "KOD": {
+      "date": "2026-12-15",
       "kind": "trend"
     },
     "LMT": {
@@ -60,6 +96,10 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "NET": {
+      "date": "2026-12-15",
+      "kind": "rev"
+    },
     "OPCH": {
       "date": "2026-12-14",
       "kind": "trend"
@@ -67,6 +107,10 @@
     "PAG": {
       "date": "2026-12-14",
       "kind": "trend"
+    },
+    "PAL:sq": {
+      "date": "2026-12-15",
+      "kind": "radar"
     },
     "REPL": {
       "date": "2026-12-14",
@@ -96,13 +140,29 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "TNGX": {
+      "date": "2026-12-15",
+      "kind": "trend"
+    },
     "TREX": {
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "UHS": {
+      "date": "2026-12-15",
+      "kind": "rev"
+    },
+    "VCYT": {
+      "date": "2026-12-15",
+      "kind": "rev"
+    },
     "XNCR": {
       "date": "2026-12-14",
       "kind": "trend"
+    },
+    "YAAS:sq": {
+      "date": "2026-12-15",
+      "kind": "radar"
     },
     "ZS": {
       "date": "2026-12-14",

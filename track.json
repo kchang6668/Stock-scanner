@@ -16,7 +16,7 @@
    "status": "waiting",
    "trigger": 19.3393,
    "stop": 17.878,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -35,7 +35,7 @@
    "status": "waiting",
    "trigger": 100.4604,
    "stop": 91.9524,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -54,12 +54,12 @@
    "status": "open",
    "trigger": 171.0008,
    "stop": 160.8148,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": true,
    "entry_date": "2026-12-14",
    "entry": 171.0863,
    "risk": 10.186,
-   "r": -0.06,
+   "r": -0.26,
    "stop_now": 160.8148,
    "hit_2r": false,
    "max_r": 0.06
@@ -80,7 +80,7 @@
    "status": "waiting",
    "trigger": 115.7857,
    "stop": 107.0663,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -99,7 +99,7 @@
    "status": "waiting",
    "trigger": 209.9798,
    "stop": 195.0974,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -118,7 +118,7 @@
    "status": "waiting",
    "trigger": 197.3471,
    "stop": 195.4762,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -137,7 +137,7 @@
    "status": "waiting",
    "trigger": 104.4493,
    "stop": 96.8573,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -156,7 +156,7 @@
    "status": "waiting",
    "trigger": 217.9377,
    "stop": 202.7243,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -175,7 +175,7 @@
    "status": "waiting",
    "trigger": 734.8641,
    "stop": 690.7348,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -194,7 +194,7 @@
    "status": "waiting",
    "trigger": 109.0489,
    "stop": 102.1073,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -213,7 +213,7 @@
    "status": "waiting",
    "trigger": 87.4073,
    "stop": 85.4051,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -232,7 +232,7 @@
    "status": "waiting",
    "trigger": 89.9198,
    "stop": 81.6695,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -251,7 +251,7 @@
    "status": "waiting",
    "trigger": 55.8358,
    "stop": 51.2264,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -270,7 +270,7 @@
    "status": "waiting",
    "trigger": 323.4967,
    "stop": 308.6944,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -289,7 +289,7 @@
    "status": "waiting",
    "trigger": 682.8421,
    "stop": 650.0497,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -308,7 +308,7 @@
    "status": "waiting",
    "trigger": 65.2708,
    "stop": 60.3798,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -327,7 +327,7 @@
    "status": "waiting",
    "trigger": 209.5894,
    "stop": 194.5044,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -346,7 +346,7 @@
    "status": "waiting",
    "trigger": 178.4182,
    "stop": 169.5987,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -365,7 +365,7 @@
    "status": "waiting",
    "trigger": 149.6195,
    "stop": 136.4716,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -384,7 +384,7 @@
    "status": "waiting",
    "trigger": 62.032,
    "stop": 58.1108,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -403,7 +403,7 @@
    "status": "waiting",
    "trigger": 249.1935,
    "stop": 238.2202,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -422,7 +422,7 @@
    "status": "waiting",
    "trigger": 163.9037,
    "stop": 154.8531,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -441,7 +441,7 @@
    "status": "waiting",
    "trigger": 61.293,
    "stop": 57.7548,
-   "bars_since": 1,
+   "bars_since": 2,
    "new_high": null
   },
   {
@@ -460,8 +460,8 @@
    "status": "waiting",
    "trigger": 35.6957,
    "stop": 32.6014,
-   "bars_since": 1,
-   "new_high": null
+   "bars_since": 2,
+   "new_high": true
   },
   {
    "id": "DEO-trend-2026-12-14",
@@ -476,12 +476,19 @@
    "p_win": 0.146,
    "dtc": 4.3,
    "watchlist": false,
-   "status": "waiting",
+   "status": "open",
    "stop": 98.7087,
    "max_entry": 102.6838,
    "target": 107.02,
-   "bars_since": 0,
-   "new_high": null
+   "bars_since": 1,
+   "new_high": null,
+   "entry_date": "2026-12-15",
+   "entry": 100.5603,
+   "risk": 2.9813,
+   "r": -0.03,
+   "stop_now": 98.7087,
+   "hit_2r": false,
+   "max_r": 0.18
   },
   {
    "id": "FWONK-trend-2026-12-14",
@@ -496,12 +503,19 @@
    "p_win": 0.112,
    "dtc": 3.7,
    "watchlist": false,
-   "status": "waiting",
+   "status": "open",
    "stop": 106.6128,
    "max_entry": 112.3557,
    "target": 117.86,
-   "bars_since": 0,
-   "new_high": null
+   "bars_since": 1,
+   "new_high": null,
+   "entry_date": "2026-12-15",
+   "entry": 111.0555,
+   "risk": 4.3072,
+   "r": -0.42,
+   "stop_now": 106.6128,
+   "hit_2r": false,
+   "max_r": 0.03
   },
   {
    "id": "BIP-trend-2026-12-14",
@@ -516,12 +530,19 @@
    "p_win": 0.194,
    "dtc": 5.0,
    "watchlist": false,
-   "status": "waiting",
+   "status": "open",
    "stop": 44.5471,
    "max_entry": 47.8043,
    "target": 51.03,
-   "bars_since": 0,
-   "new_high": null
+   "bars_since": 1,
+   "new_high": null,
+   "entry_date": "2026-12-15",
+   "entry": 46.7634,
+   "risk": 2.4429,
+   "r": -0.1,
+   "stop_now": 44.5471,
+   "hit_2r": false,
+   "max_r": 0.29
   },
   {
    "id": "WWD-coil-2026-12-14",
@@ -539,7 +560,7 @@
    "status": "waiting",
    "trigger": 374.0637,
    "stop": 342.1842,
-   "bars_since": 0,
+   "bars_since": 1,
    "new_high": null
   },
   {
@@ -558,7 +579,7 @@
    "status": "waiting",
    "trigger": 102.5424,
    "stop": 100.991,
-   "bars_since": 0,
+   "bars_since": 1,
    "new_high": null
   },
   {
@@ -577,7 +598,7 @@
    "status": "waiting",
    "trigger": 134.8447,
    "stop": 121.5161,
-   "bars_since": 0,
+   "bars_since": 1,
    "new_high": null
   },
   {
@@ -596,7 +617,7 @@
    "status": "waiting",
    "trigger": 35.035,
    "stop": 30.9083,
-   "bars_since": 0,
+   "bars_since": 1,
    "new_high": null
   },
   {
@@ -615,7 +636,7 @@
    "status": "waiting",
    "trigger": 489.0185,
    "stop": 459.2634,
-   "bars_since": 0,
+   "bars_since": 1,
    "new_high": null
   },
   {
@@ -634,7 +655,7 @@
    "status": "waiting",
    "trigger": 72.3122,
    "stop": 64.9803,
-   "bars_since": 0,
+   "bars_since": 1,
    "new_high": null
   },
   {
@@ -653,7 +674,7 @@
    "status": "waiting",
    "trigger": 132.132,
    "stop": 117.8565,
-   "bars_since": 0,
+   "bars_since": 1,
    "new_high": null
   },
   {
@@ -672,6 +693,204 @@
    "status": "waiting",
    "trigger": 441.9315,
    "stop": 419.3437,
+   "bars_since": 1,
+   "new_high": null
+  },
+  {
+   "id": "HAS-trend-2026-12-15",
+   "symbol": "HAS",
+   "kind": "trend",
+   "group": "alert",
+   "signal_date": "2026-12-15",
+   "logged": "2026-12-15",
+   "close": 116.12,
+   "high60": 123.88,
+   "p_fill": 0.261,
+   "p_win": 0.151,
+   "dtc": 2.7,
+   "watchlist": false,
+   "status": "waiting",
+   "stop": 111.0874,
+   "max_entry": 117.7976,
+   "target": 123.8829,
+   "bars_since": 0,
+   "new_high": null
+  },
+  {
+   "id": "AJG-trend-2026-12-15",
+   "symbol": "AJG",
+   "kind": "trend",
+   "group": "alert",
+   "signal_date": "2026-12-15",
+   "logged": "2026-12-15",
+   "close": 275.42,
+   "high60": 297.22,
+   "p_fill": 0.182,
+   "p_win": 0.13,
+   "dtc": 5.8,
+   "watchlist": false,
+   "status": "waiting",
+   "stop": 264.6467,
+   "max_entry": 279.0111,
+   "target": 297.22,
+   "bars_since": 0,
+   "new_high": null
+  },
+  {
+   "id": "BAH-trend-2026-12-15",
+   "symbol": "BAH",
+   "kind": "trend",
+   "group": "alert",
+   "signal_date": "2026-12-15",
+   "logged": "2026-12-15",
+   "close": 103.9,
+   "high60": 112.59,
+   "p_fill": 0.178,
+   "p_win": 0.037,
+   "dtc": 2.4,
+   "watchlist": false,
+   "status": "waiting",
+   "stop": 98.2849,
+   "max_entry": 105.7717,
+   "target": 112.59,
+   "bars_since": 0,
+   "new_high": null
+  },
+  {
+   "id": "KOD-trend-2026-12-15",
+   "symbol": "KOD",
+   "kind": "trend",
+   "group": "alert",
+   "signal_date": "2026-12-15",
+   "logged": "2026-12-15",
+   "close": 123.09,
+   "high60": 123.0,
+   "p_fill": null,
+   "p_win": null,
+   "dtc": 8.8,
+   "watchlist": false,
+   "status": "waiting",
+   "stop": 112.9813,
+   "max_entry": 126.4596,
+   "target": 146.677,
+   "bars_since": 0,
+   "new_high": null
+  },
+  {
+   "id": "TNGX-trend-2026-12-15",
+   "symbol": "TNGX",
+   "kind": "trend",
+   "group": "alert",
+   "signal_date": "2026-12-15",
+   "logged": "2026-12-15",
+   "close": 25.8,
+   "high60": 30.15,
+   "p_fill": null,
+   "p_win": null,
+   "dtc": 15.2,
+   "watchlist": false,
+   "status": "waiting",
+   "stop": 23.1321,
+   "max_entry": 26.6893,
+   "target": 30.15,
+   "bars_since": 0,
+   "new_high": null
+  },
+  {
+   "id": "UHS-rev-2026-12-15",
+   "symbol": "UHS",
+   "kind": "rev",
+   "group": "alert",
+   "signal_date": "2026-12-15",
+   "logged": "2026-12-15",
+   "close": 180.99,
+   "high60": 204.53,
+   "p_fill": null,
+   "p_win": null,
+   "dtc": 5.0,
+   "watchlist": false,
+   "status": "waiting",
+   "stop": 168.3625,
+   "max_entry": 183.9849,
+   "rule": "pullback reclaims the 20-day",
+   "bars_since": 0,
+   "new_high": null
+  },
+  {
+   "id": "NET-rev-2026-12-15",
+   "symbol": "NET",
+   "kind": "rev",
+   "group": "alert",
+   "signal_date": "2026-12-15",
+   "logged": "2026-12-15",
+   "close": 343.54,
+   "high60": 389.0,
+   "p_fill": null,
+   "p_win": null,
+   "dtc": 1.5,
+   "watchlist": false,
+   "status": "waiting",
+   "stop": 296.9102,
+   "max_entry": 356.9996,
+   "rule": "pullback reclaims the 20-day",
+   "bars_since": 0,
+   "new_high": null
+  },
+  {
+   "id": "VCYT-rev-2026-12-15",
+   "symbol": "VCYT",
+   "kind": "rev",
+   "group": "alert",
+   "signal_date": "2026-12-15",
+   "logged": "2026-12-15",
+   "close": 33.23,
+   "high60": 52.76,
+   "p_fill": null,
+   "p_win": null,
+   "dtc": 3.3,
+   "watchlist": false,
+   "status": "waiting",
+   "stop": 28.208,
+   "max_entry": 34.2139,
+   "rule": "higher low + new 10-day high",
+   "bars_since": 0,
+   "new_high": null
+  },
+  {
+   "id": "DIS-coil-2026-12-15",
+   "symbol": "DIS",
+   "kind": "coil",
+   "group": "paused",
+   "signal_date": "2026-12-15",
+   "logged": "2026-12-15",
+   "close": 129.72,
+   "high60": 133.89,
+   "p_fill": 0.462,
+   "p_win": 0.305,
+   "dtc": 1.8,
+   "watchlist": false,
+   "status": "waiting",
+   "trigger": 134.0239,
+   "stop": 128.0196,
+   "bars_since": 0,
+   "new_high": null
+  },
+  {
+   "id": "MDLN-coil-2026-12-15",
+   "symbol": "MDLN",
+   "kind": "coil",
+   "group": "paused",
+   "signal_date": "2026-12-15",
+   "logged": "2026-12-15",
+   "close": 41.17,
+   "high60": 42.5,
+   "p_fill": null,
+   "p_win": null,
+   "dtc": 2.6,
+   "watchlist": false,
+   "status": "waiting",
+   "trigger": 42.5425,
+   "stop": 36.7286,
    "bars_since": 0,
    "new_high": null
   }
