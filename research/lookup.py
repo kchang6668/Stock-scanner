@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import breakout_model as bm  # noqa: E402
 import signal_scanner as s  # noqa: E402
 
-SYMBOLS = ["MRNA", "SNDK", "NFLX"]
+SYMBOLS = ["AMD"]
 
 spy = s.add_indicators(s.fetch(s.COIL_MARKET_SYMBOL))
 model = bm.load_model()
