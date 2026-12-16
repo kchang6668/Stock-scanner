@@ -100,6 +100,11 @@ STOP_RAISE_ATR = 0.25          # only send RAISE STOP when the stop moves up by 
 NTFY_MAX_BYTES = 3500          # ntfy's limit is ~4 KB per message; longer alerts are split
 SEND_EMPTY = True
 MAX_BUY_ALERTS = 10            # per scan; the rest are listed by ticker only (matters for --universe all)
+# TREND buys are pushed only when the breakout odds are >= this (research/filters_research.py, odds model
+# refit on 2014-2023 and tested on unseen 2023-2026, whole market, real exits):
+#   odds >= 30%: +0.27R/trade, win 33%  |  under 30%: +0.13R  |  no odds (fresh breakouts): +0.10R
+# Breadth and sector-strength filters were also tested and did not help consistently, so they are not used.
+TREND_MIN_ODDS = 0.30          # set to 0 to push every TREND buy again
 MAX_COIL_ALERTS = 10
 # REVERSAL: a beaten-down stock turning up, sent only while SPY is NOT in an uptrend (when the
 # breakout alerts are paused). From research/reversal_research.py, whole market, real exits:
@@ -1203,13 +1208,15 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
         notes.insert(0, "TREND buys skipped for earnings: " + "; ".join(skipped_earn[:10]) + more)
     buys.sort(key=by_breakout_odds)
     coils.sort(key=coil_rank)
+    low_odds = [a for a in buys if not (a.get("odds") and a["odds"]["p_fill"] >= TREND_MIN_ODDS)]
+    buys = [a for a in buys if a not in low_odds]
     more_buys, buys = buys[MAX_BUY_ALERTS:], buys[:MAX_BUY_ALERTS]
     more_coils, coils = coils[MAX_COIL_ALERTS:], coils[:MAX_COIL_ALERTS]
     # reversals: watchlist first, then the reclaim rule (stronger in testing), then smallest stop distance
     revs.sort(key=lambda x: (x["symbol"] not in WATCHLIST, not bool(x["rev_rule"].startswith("pullback")),
                              (x["close"] - x["rev_stop"]) / x["close"]))
     more_revs, revs = revs[MAX_REV_ALERTS:], revs[:MAX_REV_ALERTS]
-    for a in more_buys + more_coils + more_revs:
+    for a in more_buys + low_odds + more_coils + more_revs:
         new_alerts.pop(a["symbol"], None)
     blocks = exits + raises
     blocks += [format_buy(a) for a in buys]
@@ -1219,6 +1226,10 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
         blocks.append("Also qualified (REVERSAL): " + ", ".join(a["symbol"] for a in more_revs))
     if more_buys:
         blocks.append("Also qualified (BUY): " + ", ".join(a["symbol"] for a in more_buys))
+    if low_odds:
+        more = f" +{len(low_odds) - 15} more" if len(low_odds) > 15 else ""
+        blocks.append(f"Lower-odds TREND setups, not recommended (breakout odds under {TREND_MIN_ODDS:.0%} "
+                      "tested about half as profitable): " + ", ".join(a["symbol"] for a in low_odds[:15]) + more)
     if more_coils:
         blocks.append("Also qualified (BREAKOUT WATCH): " + ", ".join(a["symbol"] for a in more_coils))
     if paused:
@@ -1260,7 +1271,7 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
         track = load_track()
         logged = track_new(track, {"alert": [(a, "trend") for a in buys] + [(a, "coil") for a in coils]
                                    + [(a, "rev") for a in revs],
-                                   "extra": [(a, "trend") for a in more_buys] + [(a, "coil") for a in more_coils]
+                                   "extra": [(a, "trend") for a in more_buys + low_odds] + [(a, "coil") for a in more_coils]
                                    + [(a, "rev") for a in more_revs],
                                    "paused": [(a, "coil") for a in paused]}, today)
         notes += track_update(track, data)
@@ -1274,7 +1285,7 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
                      data_date=spy_date or max((str(a.get("asof")) for a in buys + coils + paused), default=None),
                      positions=positions,
                      universe=universe_mode, scanned=len(symbols), pushed=bool(ok),
-                     coil_mkt_ok=coil_mkt_ok, mkt_ok=mkt_ok, buys=buys, coils=coils, more_buys=more_buys,
+                     coil_mkt_ok=coil_mkt_ok, mkt_ok=mkt_ok, buys=buys, coils=coils, more_buys=more_buys + low_odds,
                      revs=revs, more_revs=more_revs,
                      more_coils=more_coils, paused=paused, exits=exits, raises=raises,
                      skipped_earn=skipped_earn, recent=recent, notes=notes)
