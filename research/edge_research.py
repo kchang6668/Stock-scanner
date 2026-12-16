@@ -30,6 +30,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import breakout_model as bm  # noqa: E402
 import signal_scanner as ss  # noqa: E402
 
 YEARS = 10
@@ -80,11 +81,19 @@ def insider_buys(start_year: int, end: date) -> pd.DataFrame:
         for q in range(1, 5):
             if date(y, 3 * q - 2, 1) > end:
                 break
-            url = f"https://www.sec.gov/files/structureddata/data/form-345-data-sets/{y}q{q}_form345.zip"
+            z, err = None, ""
+            for host in ("https://www.sec.gov", "https://dcm.sec.gov"):
+                url = f"{host}/files/structureddata/data/insider-transactions-data-sets/{y}q{q}_form345.zip"
+                try:
+                    req = urllib.request.Request(url, headers={"User-Agent": SEC_UA, "Accept-Encoding": "identity"})
+                    with urllib.request.urlopen(req, timeout=120) as r:
+                        z = zipfile.ZipFile(io.BytesIO(r.read()))
+                    break
+                except Exception as exc:
+                    err = str(exc)[:80]
             try:
-                req = urllib.request.Request(url, headers={"User-Agent": SEC_UA})
-                with urllib.request.urlopen(req, timeout=120) as r:
-                    z = zipfile.ZipFile(io.BytesIO(r.read()))
+                if z is None:
+                    raise RuntimeError(err)
                 names = {n.split("/")[-1].upper(): n for n in z.namelist()}
 
                 def tsv(name, cols):
@@ -179,7 +188,9 @@ def main():
 
     data = ss.load_data(symbols + [ss.COIL_MARKET_SYMBOL], period=f"{YEARS}y")
     spy = data.pop(ss.COIL_MARKET_SYMBOL, None)
-    coil_mkt = ss.coil_market_ok_series(ss.add_indicators(spy)) if spy is not None and ss.COIL_REQUIRE_MARKET else None
+    spy_i = ss.add_indicators(spy) if spy is not None else None
+    coil_mkt = ss.coil_market_ok_series(spy_i) if spy_i is not None and ss.COIL_REQUIRE_MARKET else None
+    cand_rows = []
 
     trades, new, ret126 = [], [], {}
     ins_syms = set(ins["sym"]) if len(ins) else set()
@@ -225,6 +236,10 @@ def main():
         recent_egap = e_gap.astype(int).rolling(20, min_periods=1).max().astype(bool)
         recent_ins = ((isig["ins_cluster"] | isig["ins_big"]).astype(int).rolling(90, min_periods=1).max().astype(bool)
                       if isig is not None else pd.Series(False, index=d.index))
+        d = bm.add_labels(bm.add_features(d, spy_i))
+        sel = d[d["cand"] & d["y_fill"].notna()]
+        if len(sel):
+            cand_rows.append(sel[bm.FEATURES + ["y_fill", "y_win"]].copy())
         if coil_mkt is not None:
             d["is_coil"] = d["is_coil"] & coil_mkt.reindex(d.index).ffill().fillna(False).astype(bool)
         pos = {t: i for i, t in enumerate(d.index)}
@@ -232,7 +247,8 @@ def main():
             i = pos[t["entry_date"]] - 1
             trades.append(dict(sym=sym, kind=t["kind"], r=t["r"], date=d.index[i],
                                near_hi=d["close"].iloc[i] / hi252.iloc[i] if hi252.iloc[i] > 0 else np.nan,
-                               egap20=bool(recent_egap.iloc[i]), ins90=bool(recent_ins.iloc[i])))
+                               egap20=bool(recent_egap.iloc[i]), ins90=bool(recent_ins.iloc[i]),
+                               cand=bool(d["cand"].iloc[i]), **{f: d[f].iloc[i] for f in bm.FEATURES}))
         if k % 300 == 0:
             print(f"  {k}/{len(data)} stocks processed")
 
@@ -241,6 +257,16 @@ def main():
     pct = R.rank(axis=1, pct=True)
     T["rs_pct"] = [pct.at[dt, s] if dt in pct.index else np.nan for dt, s in zip(T["date"], T["sym"])]
     split = T["date"].max() - pd.Timedelta(days=365 * 3)
+    # breakout odds from a model fit only on the years before the last 3 (as in filters_research.py)
+    C = pd.concat(cand_rows)
+    m = bm.fit(C[C.index < split])
+    tc = C[C.index >= split]
+    m["cal_fill"] = bm._calib_map(bm.predict(m, tc)["p_fill"].to_numpy(), tc["y_fill"].to_numpy(float))
+    T["p_fill"] = np.nan
+    ok = T["cand"] & T[bm.FEATURES].notna().all(axis=1)
+    if ok.any():
+        T.loc[ok, "p_fill"] = bm.predict(m, T.loc[ok])["p_fill"].to_numpy()
+    del C, tc
     yrs = (T["date"].max() - T["date"].min()).days / 365.25
 
     def line(name, g, y):
@@ -278,6 +304,21 @@ def main():
             both("no recent earnings gap-up", K[~K["egap20"]])
         if len(ins):
             both("insider buy in last 90 days", K[K["ins90"]])
+
+    H = T[(T["kind"] == "trend") & (T["date"] >= split)]
+    hi = H["p_fill"] >= ss.TREND_MIN_ODDS
+    rs = H["rs_pct"] >= .7
+    eg = H["egap20"]
+    print(f"\n================ TREND, LAST 3 YEARS: ON TOP OF THE ODDS >= {ss.TREND_MIN_ODDS:.0%} RULE ================")
+    line("odds >= 30% (current rule)", H[hi], 3)
+    line("odds >= 30% + RS top 30%", H[hi & rs], 3)
+    line("odds >= 30% + RS below top 30%", H[hi & ~rs], 3)
+    line("odds >= 30% + recent earnings gap-up", H[hi & eg], 3)
+    line("odds under 30% + recent earnings gap-up", H[~hi & eg], 3)
+    line("odds >= 30% OR recent earnings gap-up", H[hi | eg], 3)
+    line("(odds >= 30% OR earnings gap) + RS top 30%", H[(hi | eg) & rs], 3)
+    if len(ins):
+        line("odds >= 30% + insider buy in 90 days", H[hi & H["ins90"]], 3)
 
     print("\nA filter only counts if it beats 'all trades' in BOTH periods (10 years and the last 3), "
           "with enough trades. Stock list is today's (survivorship bias); cut-offs were set before looking.")
