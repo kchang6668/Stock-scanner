@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-16T14:21:32+00:00",
+ "generated_at": "2026-12-16T19:50:45+00:00",
  "data_date": "2026-12-15",
  "universe": "all",
- "scanned": 1724,
+ "scanned": 1714,
  "pushed": true,
  "market": {
   "symbol": "SPY",
@@ -291,7 +291,6 @@
  "notes": [
   "Market filter: SPY 688.57, 50-day avg 737.12, 200-day avg 729.82. Breakout-watch alerts need price > 50-day > 200-day, so they are paused; the best setups are listed in this alert for information. REVERSAL alerts (stocks turning up from a pullback) are active instead.",
   "ANT: only 18 bars of history, needs 60",
-  "MRNA: looked interesting but skipped (R:R / ADX / size filter)",
   "MSGR: only 39 bars of history, needs 60",
   "VYLR: only 53 bars of history, needs 60"
  ],
