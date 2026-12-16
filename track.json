@@ -893,6 +893,26 @@
    "stop": 36.7286,
    "bars_since": 0,
    "new_high": null
+  },
+  {
+   "id": "MSI-trend-2026-12-15",
+   "symbol": "MSI",
+   "kind": "trend",
+   "group": "extra",
+   "signal_date": "2026-12-15",
+   "logged": "2026-12-16",
+   "close": 542.11,
+   "high60": 573.13,
+   "p_fill": 0.273,
+   "p_win": 0.18,
+   "dtc": 2.4,
+   "watchlist": false,
+   "status": "waiting",
+   "stop": 524.7358,
+   "max_entry": 547.9014,
+   "target": 573.1318,
+   "bars_since": 0,
+   "new_high": null
   }
  ]
 }
