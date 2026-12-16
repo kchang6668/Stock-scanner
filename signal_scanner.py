@@ -100,11 +100,19 @@ STOP_RAISE_ATR = 0.25          # only send RAISE STOP when the stop moves up by 
 NTFY_MAX_BYTES = 3500          # ntfy's limit is ~4 KB per message; longer alerts are split
 SEND_EMPTY = True
 MAX_BUY_ALERTS = 10            # per scan; the rest are listed by ticker only (matters for --universe all)
-# TREND buys are pushed only when the breakout odds are >= this (research/filters_research.py, odds model
-# refit on 2014-2023 and tested on unseen 2023-2026, whole market, real exits):
-#   odds >= 30%: +0.27R/trade, win 33%  |  under 30%: +0.13R  |  no odds (fresh breakouts): +0.10R
-# Breadth and sector-strength filters were also tested and did not help consistently, so they are not used.
-TREND_MIN_ODDS = 0.30          # set to 0 to push every TREND buy again
+# Which TREND buys are pushed (research/filters_research.py + edge_research.py; odds model refit on
+# 2014-2023 and tested on unseen 2023-2026, whole market, real exits). A TREND buy is pushed when
+#   (breakout odds >= TREND_MIN_ODDS  OR  an earnings gap-up in the last EGAP_SESSIONS sessions)
+#   AND its 6-month return is in the top (1 - TREND_MIN_RS) of the market (--universe all only).
+# Last 3 years:  all TREND +0.12R/trade, win 30%  |  odds >= 30% +0.27R, 32%  |  this rule +0.40R, 36%
+# (~210 trades a year across the market). 10 years: recent earnings gap-up +0.17R vs +0.07R; RS top 30%
+# +0.09R vs +0.05R below it. Breadth, sector strength and the 52-week high did not help consistently.
+TREND_MIN_ODDS = 0.30          # set to 0 (and TREND_MIN_RS to 0) to push every TREND buy again
+TREND_MIN_RS = 0.70            # 6-month return percentile across the scanned market
+EGAP_SESSIONS = 20             # earnings gap-up counts for this many sessions
+EGAP_MIN = 0.04                # gap >= 4% on the earnings reaction day ...
+EGAP_VOL = 2.0                 # ... on >= 2x the 20-day average volume, closing at or above the open
+NASDAQ_EARNINGS = "https://api.nasdaq.com/api/calendar/earnings?date="
 MAX_COIL_ALERTS = 10
 # REVERSAL: a beaten-down stock turning up, sent only while SPY is NOT in an uptrend (when the
 # breakout alerts are paused). From research/reversal_research.py, whole market, real exits:
@@ -567,8 +575,18 @@ def format_buy(a: dict) -> str:
         f"{' | fresh breakout' if a['broke'] else ''}"
         + (f"\n  odds: new 60-day high within {bm.BO_WINDOW} sessions {a['odds']['p_fill']:.0%} | "
            f"+{bm.BO_TARGET_R:.0f}R after that {a['odds']['p_win']:.0%}" if a.get("odds") else "")
+        + why_line(a)
         + event_line(a)
     )
+
+
+def why_line(a: dict) -> str:
+    bits = []
+    if a.get("rs_pct") is not None:
+        bits.append(f"6-month strength: top {max(1, round((1 - a['rs_pct']) * 100))}% of the market")
+    if a.get("egap") is not None:
+        bits.append(f"earnings gap-up {a['egap']} session{'s' if a['egap'] != 1 else ''} ago")
+    return ("\n  " + " | ".join(bits)) if bits else ""
 
 
 def format_rev(a: dict) -> str:
@@ -1063,6 +1081,59 @@ def write_latest(**k):
 
 
 # ---------------------------- SCAN ------------------------------------
+def market_rs(data: dict) -> dict:
+    """{symbol: percentile (0-1) of its 6-month return among every stock scanned}."""
+    r = {}
+    for s, d in data.items():
+        if d is not None and len(d) > 127:
+            r[s] = d["close"].iloc[-1] / d["close"].iloc[-127] - 1
+    return pd.Series(r).rank(pct=True).to_dict() if len(r) >= 200 else {}
+
+
+def recent_earnings_days(sessions: int = EGAP_SESSIONS + 12) -> dict:
+    """{symbol: set of report dates} for the last few weeks, from Nasdaq's earnings calendar."""
+    hdr = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+           "Chrome/120 Safari/537.36", "Accept": "application/json, text/plain, */*",
+           "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"}
+    days = pd.bdate_range(end=pd.Timestamp.today().normalize(), periods=sessions)
+
+    def one(d):
+        try:
+            req = urllib.request.Request(NASDAQ_EARNINGS + d.date().isoformat(), headers=hdr)
+            with urllib.request.urlopen(req, timeout=20) as r:
+                rows = (json.loads(r.read()).get("data") or {}).get("rows") or []
+            return d, [(x.get("symbol") or "").strip().replace("/", "-") for x in rows]
+        except Exception:
+            return d, None
+    from concurrent.futures import ThreadPoolExecutor
+    out, failed = {}, 0
+    with ThreadPoolExecutor(6) as ex:
+        for d, syms in ex.map(one, days):
+            if syms is None:
+                failed += 1
+            for sym in syms or []:
+                out.setdefault(sym, set()).add(d)
+    if failed:
+        print(f"  earnings calendar: {failed}/{len(days)} days unavailable")
+    return out
+
+
+def earnings_gap_ago(df: pd.DataFrame, report_days: set) -> int | None:
+    """Sessions since the latest earnings gap-up within EGAP_SESSIONS (0 = today), else None.
+    Reaction day = the report day (before the open) or the session after (after the close)."""
+    if not report_days or len(df) < 25:
+        return None
+    d = df.tail(EGAP_SESSIONS + 21)
+    gap = d["open"] / d["close"].shift(1) - 1
+    vol_r = d["volume"] / d["volume"].rolling(20).mean().shift(1)
+    rep_days = d.index.isin(pd.DatetimeIndex(sorted(report_days)))
+    react = rep_days | np.r_[False, rep_days[:-1]]
+    hit = (gap >= EGAP_MIN) & (d["close"] >= d["open"]) & (vol_r >= EGAP_VOL) & react
+    hit = hit.tail(EGAP_SESSIONS).to_numpy()
+    idx = np.flatnonzero(hit)
+    return int(len(hit) - 1 - idx[-1]) if len(idx) else None
+
+
 def scan(universe_mode: str = DEFAULT_UNIVERSE):
     today = datetime.now(ZoneInfo("America/New_York")).date()
     state = load_state()
@@ -1208,8 +1279,19 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
         notes.insert(0, "TREND buys skipped for earnings: " + "; ".join(skipped_earn[:10]) + more)
     buys.sort(key=by_breakout_odds)
     coils.sort(key=coil_rank)
-    low_odds = [a for a in buys if not (a.get("odds") and a["odds"]["p_fill"] >= TREND_MIN_ODDS)]
+    rs_rank = market_rs(data) if universe_mode == "all" else {}
+    report_days = recent_earnings_days() if buys else {}
+    for a in buys:
+        a["rs_pct"] = rs_rank.get(a["symbol"])
+        a["egap"] = earnings_gap_ago(data[a["symbol"]], report_days.get(a["symbol"], set()))
+
+    def trend_pick(a):
+        odds_ok = bool(a.get("odds")) and a["odds"]["p_fill"] >= TREND_MIN_ODDS
+        rs_ok = a["rs_pct"] is None or a["rs_pct"] >= TREND_MIN_RS   # unknown outside --universe all
+        return (odds_ok or a["egap"] is not None) and rs_ok
+    low_odds = [a for a in buys if not trend_pick(a)]
     buys = [a for a in buys if a not in low_odds]
+    buys.sort(key=lambda x: (x["symbol"] not in WATCHLIST, -(x.get("rs_pct") or 0)))
     more_buys, buys = buys[MAX_BUY_ALERTS:], buys[:MAX_BUY_ALERTS]
     more_coils, coils = coils[MAX_COIL_ALERTS:], coils[:MAX_COIL_ALERTS]
     # reversals: watchlist first, then the reclaim rule (stronger in testing), then smallest stop distance
@@ -1228,8 +1310,9 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
         blocks.append("Also qualified (BUY): " + ", ".join(a["symbol"] for a in more_buys))
     if low_odds:
         more = f" +{len(low_odds) - 15} more" if len(low_odds) > 15 else ""
-        blocks.append(f"Lower-odds TREND setups, not recommended (breakout odds under {TREND_MIN_ODDS:.0%} "
-                      "tested about half as profitable): " + ", ".join(a["symbol"] for a in low_odds[:15]) + more)
+        blocks.append(f"Weaker TREND setups, not recommended (low breakout odds with no recent earnings gap-up, "
+                      f"or not in the market's strongest 30% over 6 months; about a third as profitable in "
+                      f"testing): " + ", ".join(a["symbol"] for a in low_odds[:15]) + more)
     if more_coils:
         blocks.append("Also qualified (BREAKOUT WATCH): " + ", ".join(a["symbol"] for a in more_coils))
     if paused:
