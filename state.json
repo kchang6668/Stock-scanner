@@ -36,12 +36,20 @@
       "date": "2026-12-15",
       "kind": "ignition"
     },
+    "CHD": {
+      "date": "2026-12-16",
+      "kind": "trend"
+    },
     "CPA": {
       "date": "2026-12-14",
       "kind": "trend"
     },
     "DEO": {
       "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "ENSG": {
+      "date": "2026-12-16",
       "kind": "trend"
     },
     "EXLS": {
@@ -71,6 +79,18 @@
     "HAS": {
       "date": "2026-12-15",
       "kind": "trend"
+    },
+    "HRB": {
+      "date": "2026-12-16",
+      "kind": "rev"
+    },
+    "ILMN": {
+      "date": "2026-12-16",
+      "kind": "rev"
+    },
+    "KEYS": {
+      "date": "2026-12-16",
+      "kind": "rev"
     },
     "KOD": {
       "date": "2026-12-15",
@@ -104,6 +124,10 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "P": {
+      "date": "2026-12-16",
+      "kind": "rev"
+    },
     "PAG": {
       "date": "2026-12-14",
       "kind": "trend"
@@ -128,6 +152,14 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "SANM": {
+      "date": "2026-12-16",
+      "kind": "rev"
+    },
+    "SEI": {
+      "date": "2026-12-16",
+      "kind": "rev"
+    },
     "SLS": {
       "date": "2026-12-14",
       "kind": "trend"
@@ -148,12 +180,20 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "TXG": {
+      "date": "2026-12-16",
+      "kind": "rev"
+    },
     "UHS": {
       "date": "2026-12-15",
       "kind": "rev"
     },
     "VCYT": {
       "date": "2026-12-15",
+      "kind": "rev"
+    },
+    "XMTR": {
+      "date": "2026-12-16",
       "kind": "rev"
     },
     "XNCR": {
