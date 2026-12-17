@@ -8,9 +8,17 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "AFRM": {
+      "date": "2026-12-17",
+      "kind": "rev"
+    },
     "AJG": {
       "date": "2026-12-15",
       "kind": "trend"
+    },
+    "APH": {
+      "date": "2026-12-17",
+      "kind": "rev"
     },
     "ARTV:sq": {
       "date": "2026-12-15",
@@ -35,6 +43,10 @@
     "BYND:sq": {
       "date": "2026-12-15",
       "kind": "ignition"
+    },
+    "CDNS": {
+      "date": "2026-12-17",
+      "kind": "rev"
     },
     "CHD": {
       "date": "2026-12-16",
@@ -67,6 +79,10 @@
     "FWONK": {
       "date": "2026-12-14",
       "kind": "trend"
+    },
+    "GM": {
+      "date": "2026-12-17",
+      "kind": "rev"
     },
     "GMAB": {
       "date": "2026-12-14",
@@ -112,12 +128,24 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "MRNA": {
+      "date": "2026-12-17",
+      "kind": "rev"
+    },
     "NDAQ": {
       "date": "2026-12-14",
       "kind": "trend"
     },
     "NET": {
       "date": "2026-12-15",
+      "kind": "rev"
+    },
+    "NOVT": {
+      "date": "2026-12-17",
+      "kind": "rev"
+    },
+    "NTNX": {
+      "date": "2026-12-17",
       "kind": "rev"
     },
     "OPCH": {
@@ -135,6 +163,10 @@
     "PAL:sq": {
       "date": "2026-12-15",
       "kind": "radar"
+    },
+    "PODD": {
+      "date": "2026-12-17",
+      "kind": "rev"
     },
     "REPL": {
       "date": "2026-12-14",
@@ -192,6 +224,10 @@
       "date": "2026-12-15",
       "kind": "rev"
     },
+    "WTRG": {
+      "date": "2026-12-17",
+      "kind": "trend"
+    },
     "XMTR": {
       "date": "2026-12-16",
       "kind": "rev"
@@ -203,6 +239,14 @@
     "YAAS:sq": {
       "date": "2026-12-15",
       "kind": "radar"
+    },
+    "YPF": {
+      "date": "2026-12-17",
+      "kind": "rev"
+    },
+    "ZBRA": {
+      "date": "2026-12-17",
+      "kind": "rev"
     },
     "ZS": {
       "date": "2026-12-14",
