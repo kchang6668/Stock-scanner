@@ -830,9 +830,9 @@
    "entry": 120.4702,
    "risk": 10.1087,
    "r": 1.38,
-   "stop_now": 112.9813,
+   "stop_now": 112.9882,
    "hit_2r": true,
-   "max_r": 2.53
+   "max_r": 2.56
   },
   {
    "id": "TNGX-trend-2026-12-15",
@@ -859,7 +859,7 @@
    "r": 0.42,
    "stop_now": 23.1321,
    "hit_2r": false,
-   "max_r": 0.74
+   "max_r": 0.75
   },
   {
    "id": "UHS-rev-2026-12-15",
@@ -1005,7 +1005,7 @@
    "r": 0.73,
    "stop_now": 524.7358,
    "hit_2r": false,
-   "max_r": 0.74
+   "max_r": 0.75
   },
   {
    "id": "ENSG-trend-2026-12-16",
@@ -1103,12 +1103,12 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-17",
-   "entry": 111.976,
+   "entry": 112.6563,
    "risk": 12.4568,
-   "r": 0.34,
+   "r": 0.28,
    "stop_now": 97.2232,
    "hit_2r": false,
-   "max_r": 0.6
+   "max_r": 0.55
   },
   {
    "id": "HRB-rev-2026-12-16",
@@ -1299,7 +1299,7 @@
    "r": 0.23,
    "stop_now": 39.8869,
    "hit_2r": false,
-   "max_r": 0.26
+   "max_r": 0.27
   },
   {
    "id": "SNY-trend-2026-12-16",
@@ -1353,7 +1353,7 @@
    "r": 0.33,
    "stop_now": 41.8571,
    "hit_2r": false,
-   "max_r": 0.34
+   "max_r": 0.35
   },
   {
    "id": "LSCC-trend-2026-12-16",
@@ -1375,7 +1375,7 @@
    "bars_since": 1,
    "new_high": true,
    "entry_date": "2026-12-17",
-   "entry": 175.9079,
+   "entry": 175.9179,
    "risk": 16.6319,
    "r": 0.33,
    "stop_now": 153.8681,
@@ -2283,6 +2283,46 @@
    "status": "waiting",
    "trigger": 122.102,
    "stop": 114.2447,
+   "bars_since": 0,
+   "new_high": null
+  },
+  {
+   "id": "CSCO-trend-2026-12-17",
+   "symbol": "CSCO",
+   "kind": "trend",
+   "group": "extra",
+   "signal_date": "2026-12-17",
+   "logged": "2026-12-18",
+   "close": 125.22,
+   "high60": 124.49,
+   "p_fill": null,
+   "p_win": null,
+   "dtc": 2.7,
+   "watchlist": false,
+   "status": "waiting",
+   "stop": 117.9641,
+   "max_entry": 127.6386,
+   "target": 142.1505,
+   "bars_since": 0,
+   "new_high": null
+  },
+  {
+   "id": "SO-trend-2026-12-17",
+   "symbol": "SO",
+   "kind": "trend",
+   "group": "extra",
+   "signal_date": "2026-12-17",
+   "logged": "2026-12-18",
+   "close": 91.7,
+   "high60": 97.02,
+   "p_fill": null,
+   "p_win": null,
+   "dtc": 6.0,
+   "watchlist": false,
+   "status": "waiting",
+   "stop": 89.4788,
+   "max_entry": 92.4404,
+   "target": 97.02,
    "bars_since": 0,
    "new_high": null
   }

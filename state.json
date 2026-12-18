@@ -16,6 +16,10 @@
       "date": "2026-12-15",
       "kind": "trend"
     },
+    "ALGM": {
+      "date": "2026-12-18",
+      "kind": "rev"
+    },
     "APH": {
       "date": "2026-12-17",
       "kind": "rev"
@@ -52,9 +56,17 @@
       "date": "2026-12-16",
       "kind": "trend"
     },
+    "CORT": {
+      "date": "2026-12-18",
+      "kind": "rev"
+    },
     "CPA": {
       "date": "2026-12-14",
       "kind": "trend"
+    },
+    "DDOG": {
+      "date": "2026-12-18",
+      "kind": "rev"
     },
     "DEO": {
       "date": "2026-12-14",
@@ -79,6 +91,10 @@
     "FWONK": {
       "date": "2026-12-14",
       "kind": "trend"
+    },
+    "GDS": {
+      "date": "2026-12-18",
+      "kind": "rev"
     },
     "GM": {
       "date": "2026-12-17",
@@ -132,6 +148,10 @@
       "date": "2026-12-17",
       "kind": "rev"
     },
+    "MRVL": {
+      "date": "2026-12-18",
+      "kind": "rev"
+    },
     "NDAQ": {
       "date": "2026-12-14",
       "kind": "trend"
@@ -142,6 +162,10 @@
     },
     "NOVT": {
       "date": "2026-12-17",
+      "kind": "rev"
+    },
+    "NTAP": {
+      "date": "2026-12-18",
       "kind": "rev"
     },
     "NTNX": {
@@ -171,6 +195,10 @@
     "REPL": {
       "date": "2026-12-14",
       "kind": "trend"
+    },
+    "RMBS": {
+      "date": "2026-12-18",
+      "kind": "rev"
     },
     "ROIV": {
       "date": "2026-12-14",
@@ -204,6 +232,10 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "STM": {
+      "date": "2026-12-18",
+      "kind": "rev"
+    },
     "TNGX": {
       "date": "2026-12-15",
       "kind": "trend"
@@ -211,6 +243,10 @@
     "TREX": {
       "date": "2026-12-14",
       "kind": "trend"
+    },
+    "TSEM": {
+      "date": "2026-12-18",
+      "kind": "rev"
     },
     "TXG": {
       "date": "2026-12-16",
@@ -222,6 +258,10 @@
     },
     "VCYT": {
       "date": "2026-12-15",
+      "kind": "rev"
+    },
+    "VSH": {
+      "date": "2026-12-18",
       "kind": "rev"
     },
     "WTRG": {
