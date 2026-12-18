@@ -1,5 +1,13 @@
 {
   "alerts": {
+    "ABT": {
+      "date": "2026-12-18",
+      "kind": "rev"
+    },
+    "ACHC": {
+      "date": "2026-12-18",
+      "kind": "rev"
+    },
     "ADTN:sq": {
       "date": "2026-12-15",
       "kind": "radar"
@@ -24,6 +32,10 @@
       "date": "2026-12-17",
       "kind": "rev"
     },
+    "APPF": {
+      "date": "2026-12-18",
+      "kind": "rev"
+    },
     "ARTV:sq": {
       "date": "2026-12-15",
       "kind": "radar"
@@ -42,6 +54,10 @@
     },
     "BIP": {
       "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "BRK-B": {
+      "date": "2026-12-18",
       "kind": "trend"
     },
     "BYND:sq": {
@@ -70,6 +86,10 @@
     },
     "DEO": {
       "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "ECL": {
+      "date": "2026-12-18",
       "kind": "trend"
     },
     "ENSG": {
@@ -112,9 +132,21 @@
       "date": "2026-12-15",
       "kind": "trend"
     },
+    "HPQ": {
+      "date": "2026-12-18",
+      "kind": "rev"
+    },
     "HRB": {
       "date": "2026-12-16",
       "kind": "rev"
+    },
+    "HRI": {
+      "date": "2026-12-18",
+      "kind": "rev"
+    },
+    "ICE": {
+      "date": "2026-12-18",
+      "kind": "trend"
     },
     "ILMN": {
       "date": "2026-12-16",
@@ -127,6 +159,10 @@
     "KOD": {
       "date": "2026-12-15",
       "kind": "trend"
+    },
+    "LB": {
+      "date": "2026-12-18",
+      "kind": "rev"
     },
     "LMT": {
       "date": "2026-12-14",
@@ -142,6 +178,10 @@
     },
     "MIDD": {
       "date": "2026-12-14",
+      "kind": "trend"
+    },
+    "MMM": {
+      "date": "2026-12-18",
       "kind": "trend"
     },
     "MRNA": {
@@ -192,6 +232,10 @@
       "date": "2026-12-17",
       "kind": "rev"
     },
+    "PSX": {
+      "date": "2026-12-18",
+      "kind": "rev"
+    },
     "REPL": {
       "date": "2026-12-14",
       "kind": "trend"
@@ -236,6 +280,10 @@
       "date": "2026-12-18",
       "kind": "rev"
     },
+    "STNG": {
+      "date": "2026-12-18",
+      "kind": "rev"
+    },
     "TNGX": {
       "date": "2026-12-15",
       "kind": "trend"
@@ -252,6 +300,10 @@
       "date": "2026-12-16",
       "kind": "rev"
     },
+    "U": {
+      "date": "2026-12-18",
+      "kind": "rev"
+    },
     "UHS": {
       "date": "2026-12-15",
       "kind": "rev"
@@ -260,7 +312,15 @@
       "date": "2026-12-15",
       "kind": "rev"
     },
+    "VLTO": {
+      "date": "2026-12-18",
+      "kind": "trend"
+    },
     "VSH": {
+      "date": "2026-12-18",
+      "kind": "rev"
+    },
+    "W": {
       "date": "2026-12-18",
       "kind": "rev"
     },
