@@ -40,6 +40,10 @@
       "date": "2026-12-15",
       "kind": "radar"
     },
+    "AVT": {
+      "date": "2026-12-20",
+      "kind": "rev"
+    },
     "BAH": {
       "date": "2026-12-15",
       "kind": "trend"
@@ -80,6 +84,10 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "CW": {
+      "date": "2026-12-20",
+      "kind": "rev"
+    },
     "DDOG": {
       "date": "2026-12-18",
       "kind": "rev"
@@ -88,9 +96,17 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "DT": {
+      "date": "2026-12-20",
+      "kind": "rev"
+    },
     "ECL": {
       "date": "2026-12-18",
       "kind": "trend"
+    },
+    "ECO": {
+      "date": "2026-12-20",
+      "kind": "rev"
     },
     "ENSG": {
       "date": "2026-12-16",
@@ -144,12 +160,20 @@
       "date": "2026-12-18",
       "kind": "rev"
     },
+    "IBKR": {
+      "date": "2026-12-20",
+      "kind": "rev"
+    },
     "ICE": {
       "date": "2026-12-18",
       "kind": "trend"
     },
     "ILMN": {
       "date": "2026-12-16",
+      "kind": "rev"
+    },
+    "INSW": {
+      "date": "2026-12-20",
       "kind": "rev"
     },
     "KEYS": {
@@ -162,6 +186,10 @@
     },
     "LB": {
       "date": "2026-12-18",
+      "kind": "rev"
+    },
+    "LFUS": {
+      "date": "2026-12-20",
       "kind": "rev"
     },
     "LMT": {
@@ -276,6 +304,10 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "SNX": {
+      "date": "2026-12-20",
+      "kind": "rev"
+    },
     "STM": {
       "date": "2026-12-18",
       "kind": "rev"
@@ -320,8 +352,16 @@
       "date": "2026-12-18",
       "kind": "rev"
     },
+    "VST": {
+      "date": "2026-12-20",
+      "kind": "rev"
+    },
     "W": {
       "date": "2026-12-18",
+      "kind": "rev"
+    },
+    "WST": {
+      "date": "2026-12-20",
       "kind": "rev"
     },
     "WTRG": {

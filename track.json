@@ -475,7 +475,7 @@
    "r": 0.11,
    "stop_now": 32.6014,
    "hit_2r": false,
-   "max_r": 0.29
+   "max_r": 0.3
   },
   {
    "id": "DEO-trend-2026-12-14",
@@ -807,7 +807,7 @@
    "r": 0.7,
    "stop_now": 98.2849,
    "hit_2r": false,
-   "max_r": 0.9
+   "max_r": 0.91
   },
   {
    "id": "KOD-trend-2026-12-15",
@@ -1532,9 +1532,9 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-18",
-   "entry": 242.2361,
+   "entry": 242.0009,
    "risk": 38.5043,
-   "r": -0.04,
+   "r": -0.03,
    "stop_now": 203.5457,
    "hit_2r": false,
    "max_r": 0.15
@@ -1559,12 +1559,12 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-18",
-   "entry": 83.2016,
+   "entry": 83.1516,
    "risk": 3.7352,
-   "r": 0.51,
+   "r": 0.52,
    "stop_now": 79.6348,
    "hit_2r": false,
-   "max_r": 0.85
+   "max_r": 0.86
   },
   {
    "id": "ZBRA-rev-2026-12-17",
@@ -1753,7 +1753,7 @@
    "r": -0.08,
    "stop_now": 31.1731,
    "hit_2r": false,
-   "max_r": 0.06
+   "max_r": 0.07
   },
   {
    "id": "NOVT-rev-2026-12-17",
@@ -1775,12 +1775,12 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-18",
-   "entry": 133.7869,
+   "entry": 133.6168,
    "risk": 18.5159,
-   "r": -0.14,
+   "r": -0.13,
    "stop_now": 115.5841,
    "hit_2r": false,
-   "max_r": 0.13
+   "max_r": 0.14
   },
   {
    "id": "SXT-trend-2026-12-17",
@@ -1861,7 +1861,7 @@
    "r": -0.47,
    "stop_now": 143.2649,
    "hit_2r": false,
-   "max_r": 0.11
+   "max_r": 0.13
   },
   {
    "id": "KYMR-trend-2026-12-17",
@@ -1883,12 +1883,12 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-18",
-   "entry": 158.4692,
+   "entry": 158.6793,
    "risk": 13.1701,
-   "r": 0.06,
+   "r": 0.05,
    "stop_now": 145.8299,
    "hit_2r": false,
-   "max_r": 0.1
+   "max_r": 0.08
   },
   {
    "id": "HOG-trend-2026-12-17",
@@ -1937,7 +1937,7 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-18",
-   "entry": 190.6403,
+   "entry": 190.8354,
    "risk": 29.434,
    "r": 0.25,
    "stop_now": 161.306,
@@ -1964,9 +1964,9 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-18",
-   "entry": 80.4402,
+   "entry": 80.4802,
    "risk": 12.7737,
-   "r": -0.04,
+   "r": -0.05,
    "stop_now": 67.6763,
    "hit_2r": false,
    "max_r": 0.04
@@ -2180,7 +2180,7 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-18",
-   "entry": 172.2111,
+   "entry": 172.3962,
    "risk": 40.9385,
    "r": 0.07,
    "stop_now": 135.7415,
@@ -2207,12 +2207,12 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-18",
-   "entry": 121.9409,
+   "entry": 122.2711,
    "risk": 28.8528,
-   "r": 0.11,
+   "r": 0.1,
    "stop_now": 94.7672,
    "hit_2r": false,
-   "max_r": 0.23
+   "max_r": 0.22
   },
   {
    "id": "VIAV-rev-2026-12-17",
@@ -2234,12 +2234,12 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-18",
-   "entry": 36.5283,
+   "entry": 36.6083,
    "risk": 8.6901,
-   "r": -0.04,
+   "r": -0.05,
    "stop_now": 28.2499,
    "hit_2r": false,
-   "max_r": 0.13
+   "max_r": 0.12
   },
   {
    "id": "ARM-rev-2026-12-17",
@@ -2261,12 +2261,12 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-18",
-   "entry": 187.1135,
+   "entry": 186.5932,
    "risk": 47.4907,
-   "r": 0.17,
+   "r": 0.18,
    "stop_now": 145.1093,
    "hit_2r": false,
-   "max_r": 0.17
+   "max_r": 0.18
   },
   {
    "id": "TWST-rev-2026-12-17",
@@ -2315,9 +2315,9 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-18",
-   "entry": 86.3081,
+   "entry": 86.103,
    "risk": 22.2447,
-   "r": 0.11,
+   "r": 0.12,
    "stop_now": 64.9553,
    "hit_2r": false,
    "max_r": 0.16
@@ -2342,7 +2342,7 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-18",
-   "entry": 53.1165,
+   "entry": 53.1466,
    "risk": 15.1152,
    "r": 0.01,
    "stop_now": 39.7048,
@@ -2457,7 +2457,7 @@
    "trigger": 29.069,
    "stop": 27.3561,
    "bars_since": 1,
-   "new_high": null
+   "new_high": true
   },
   {
    "id": "ICLR-coil-2026-12-17",
@@ -4943,6 +4943,126 @@
    "status": "waiting",
    "trigger": 15.6757,
    "stop": 13.7435,
+   "bars_since": 0,
+   "new_high": null
+  },
+  {
+   "id": "WST-rev-2026-12-18",
+   "symbol": "WST",
+   "kind": "rev",
+   "group": "alert",
+   "signal_date": "2026-12-18",
+   "logged": "2026-12-20",
+   "close": 376.83,
+   "high60": 437.99,
+   "p_fill": null,
+   "p_win": null,
+   "dtc": 2.2,
+   "watchlist": false,
+   "status": "waiting",
+   "stop": 352.9459,
+   "max_entry": 382.8382,
+   "rule": "pullback reclaims the 20-day",
+   "bars_since": 0,
+   "new_high": null
+  },
+  {
+   "id": "BDX-trend-2026-12-18",
+   "symbol": "BDX",
+   "kind": "trend",
+   "group": "extra",
+   "signal_date": "2026-12-18",
+   "logged": "2026-12-20",
+   "close": 207.93,
+   "high60": 221.66,
+   "p_fill": 0.237,
+   "p_win": 0.094,
+   "dtc": 3.9,
+   "watchlist": false,
+   "status": "waiting",
+   "stop": 200.5992,
+   "max_entry": 210.3736,
+   "target": 221.6635,
+   "bars_since": 0,
+   "new_high": null
+  },
+  {
+   "id": "KIM-trend-2026-12-18",
+   "symbol": "KIM",
+   "kind": "trend",
+   "group": "extra",
+   "signal_date": "2026-12-18",
+   "logged": "2026-12-20",
+   "close": 24.69,
+   "high60": 26.08,
+   "p_fill": 0.233,
+   "p_win": 0.098,
+   "dtc": 4.7,
+   "watchlist": false,
+   "status": "waiting",
+   "stop": 24.0591,
+   "max_entry": 24.9003,
+   "target": 26.0793,
+   "bars_since": 0,
+   "new_high": null
+  },
+  {
+   "id": "TNL-trend-2026-12-18",
+   "symbol": "TNL",
+   "kind": "trend",
+   "group": "extra",
+   "signal_date": "2026-12-18",
+   "logged": "2026-12-20",
+   "close": 79.36,
+   "high60": 85.69,
+   "p_fill": 0.201,
+   "p_win": 0.148,
+   "dtc": 6.8,
+   "watchlist": false,
+   "status": "waiting",
+   "stop": 75.8111,
+   "max_entry": 80.543,
+   "target": 85.6885,
+   "bars_since": 0,
+   "new_high": null
+  },
+  {
+   "id": "SPOT-trend-2026-12-18",
+   "symbol": "SPOT",
+   "kind": "trend",
+   "group": "extra",
+   "signal_date": "2026-12-18",
+   "logged": "2026-12-20",
+   "close": 598.79,
+   "high60": 657.49,
+   "p_fill": null,
+   "p_win": null,
+   "dtc": 2.6,
+   "watchlist": false,
+   "status": "waiting",
+   "stop": 567.9411,
+   "max_entry": 609.073,
+   "target": 657.49,
+   "bars_since": 0,
+   "new_high": null
+  },
+  {
+   "id": "R-trend-2026-12-18",
+   "symbol": "R",
+   "kind": "trend",
+   "group": "extra",
+   "signal_date": "2026-12-18",
+   "logged": "2026-12-20",
+   "close": 269.11,
+   "high60": 307.04,
+   "p_fill": null,
+   "p_win": null,
+   "dtc": 2.3,
+   "watchlist": false,
+   "status": "waiting",
+   "stop": 256.5291,
+   "max_entry": 273.3036,
+   "target": 307.04,
    "bars_since": 0,
    "new_high": null
   }
