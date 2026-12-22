@@ -2273,7 +2273,7 @@
    "r": 0.22,
    "stop_now": 145.1093,
    "hit_2r": false,
-   "max_r": 0.27
+   "max_r": 0.28
   },
   {
    "id": "TWST-rev-2026-12-17",
@@ -2810,7 +2810,7 @@
    "r": 0.36,
    "stop_now": 31.9841,
    "hit_2r": false,
-   "max_r": 0.45
+   "max_r": 0.46
   },
   {
    "id": "HRI-rev-2026-12-18",
@@ -3070,12 +3070,12 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-21",
-   "entry": 104.4622,
+   "entry": 104.102,
    "risk": 4.0212,
-   "r": -0.25,
+   "r": -0.16,
    "stop_now": 100.8588,
    "hit_2r": false,
-   "max_r": 0.14
+   "max_r": 0.23
   },
   {
    "id": "FTV-trend-2026-12-18",
@@ -3233,7 +3233,7 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-21",
-   "entry": 1129.7246,
+   "entry": 1129.5945,
    "risk": 49.1843,
    "r": 0.04,
    "stop_now": 1075.3357,
@@ -3265,7 +3265,7 @@
    "r": -0.08,
    "stop_now": 240.2557,
    "hit_2r": false,
-   "max_r": 0.06
+   "max_r": 0.15
   },
   {
    "id": "ALLE-trend-2026-12-18",
@@ -3368,12 +3368,12 @@
    "bars_since": 1,
    "new_high": true,
    "entry_date": "2026-12-21",
-   "entry": 38.5192,
+   "entry": 38.7294,
    "risk": 3.9988,
-   "r": 0.05,
+   "r": 0.0,
    "stop_now": 35.2912,
    "hit_2r": false,
-   "max_r": 0.11
+   "max_r": 0.05
   },
   {
    "id": "PANW-trend-2026-12-18",
@@ -3395,12 +3395,12 @@
    "bars_since": 1,
    "new_high": true,
    "entry_date": "2026-12-21",
-   "entry": 498.249,
+   "entry": 499.7497,
    "risk": 37.8649,
-   "r": -0.13,
+   "r": -0.17,
    "stop_now": 449.5851,
    "hit_2r": false,
-   "max_r": 0.09
+   "max_r": 0.05
   },
   {
    "id": "SUPN-trend-2026-12-18",
@@ -3422,12 +3422,12 @@
    "bars_since": 1,
    "new_high": true,
    "entry_date": "2026-12-21",
-   "entry": 31.7259,
+   "entry": 31.8859,
    "risk": 1.9391,
-   "r": 0.77,
+   "r": 0.68,
    "stop_now": 29.9709,
    "hit_2r": false,
-   "max_r": 1.2
+   "max_r": 1.12
   },
   {
    "id": "LOAR-trend-2026-12-18",
@@ -3535,7 +3535,7 @@
    "r": 0.06,
    "stop_now": 538.176,
    "hit_2r": false,
-   "max_r": 0.38
+   "max_r": 0.39
   },
   {
    "id": "KO-trend-2026-12-18",
@@ -3773,12 +3773,12 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-21",
-   "entry": 121.6608,
+   "entry": 121.7008,
    "risk": 3.8938,
-   "r": -0.0,
+   "r": -0.01,
    "stop_now": 117.8862,
    "hit_2r": false,
-   "max_r": 0.14
+   "max_r": 0.13
   },
   {
    "id": "MANH-trend-2026-12-18",
@@ -3854,12 +3854,12 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-21",
-   "entry": 183.2566,
+   "entry": 182.3912,
    "risk": 8.0638,
-   "r": -0.44,
+   "r": -0.33,
    "stop_now": 174.6162,
    "hit_2r": false,
-   "max_r": 0.16
+   "max_r": 0.27
   },
   {
    "id": "HD-trend-2026-12-18",
@@ -4129,7 +4129,7 @@
    "r": 0.27,
    "stop_now": 46.4301,
    "hit_2r": false,
-   "max_r": 0.32
+   "max_r": 0.33
   },
   {
    "id": "FERG-trend-2026-12-18",
@@ -4178,12 +4178,12 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-21",
-   "entry": 22.041,
+   "entry": 21.976,
    "risk": 1.23,
-   "r": 0.25,
+   "r": 0.3,
    "stop_now": 20.8,
    "hit_2r": false,
-   "max_r": 0.41
+   "max_r": 0.47
   },
   {
    "id": "ROP-trend-2026-12-18",
@@ -4286,12 +4286,12 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-21",
-   "entry": 78.6898,
+   "entry": 78.2791,
    "risk": 3.1187,
-   "r": -0.28,
+   "r": -0.15,
    "stop_now": 74.8013,
    "hit_2r": false,
-   "max_r": 0.11
+   "max_r": 0.24
   },
   {
    "id": "EPAM-trend-2026-12-18",
@@ -4394,12 +4394,12 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-21",
-   "entry": 223.1215,
+   "entry": 224.2421,
    "risk": 11.429,
-   "r": -0.24,
+   "r": -0.34,
    "stop_now": 211.281,
    "hit_2r": false,
-   "max_r": 0.09
+   "max_r": 0.0
   },
   {
    "id": "NXST-trend-2026-12-18",
@@ -4561,7 +4561,7 @@
    "r": -0.28,
    "stop_now": 85.0566,
    "hit_2r": false,
-   "max_r": 0.09
+   "max_r": 0.08
   },
   {
    "id": "LQDA-trend-2026-12-18",
@@ -4934,7 +4934,7 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-21",
-   "entry": 60.9355,
+   "entry": 60.9405,
    "risk": 4.8287,
    "r": -0.12,
    "stop_now": 55.3413,
@@ -5226,12 +5226,12 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-21",
-   "entry": 151.5457,
+   "entry": 151.0555,
    "risk": 22.4758,
-   "r": -0.2,
+   "r": -0.18,
    "stop_now": 130.3442,
    "hit_2r": false,
-   "max_r": 0.0
+   "max_r": 0.02
   },
   {
    "id": "PRIM-rev-2026-12-18",
@@ -5280,12 +5280,12 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-21",
-   "entry": 71.4995,
+   "entry": 71.3156,
    "risk": 12.3101,
-   "r": -0.03,
+   "r": -0.02,
    "stop_now": 59.4899,
    "hit_2r": false,
-   "max_r": 0.0
+   "max_r": 0.01
   },
   {
    "id": "DOCN-rev-2026-12-18",
@@ -5334,12 +5334,12 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-21",
-   "entry": 21.7109,
+   "entry": 21.7008,
    "risk": 4.1113,
    "r": -0.03,
    "stop_now": 17.7187,
    "hit_2r": false,
-   "max_r": 0.13
+   "max_r": 0.14
   },
   {
    "id": "RDDT-rev-2026-12-18",
@@ -5388,7 +5388,7 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-21",
-   "entry": 21.2106,
+   "entry": 21.1806,
    "risk": 4.3619,
    "r": -0.11,
    "stop_now": 16.8081,
@@ -5523,12 +5523,12 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-21",
-   "entry": 75.998,
+   "entry": 75.8179,
    "risk": 19.0248,
    "r": -0.06,
    "stop_now": 56.4552,
    "hit_2r": false,
-   "max_r": 0.07
+   "max_r": 0.08
   },
   {
    "id": "KRMN-rev-2026-12-18",
@@ -5577,7 +5577,7 @@
    "r": -0.1,
    "stop_now": 27.1097,
    "hit_2r": false,
-   "max_r": 0.1
+   "max_r": 0.11
   },
   {
    "id": "AXTI-rev-2026-12-18",
@@ -5599,9 +5599,9 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-21",
-   "entry": 41.0705,
+   "entry": 41.1005,
    "risk": 11.0124,
-   "r": -0.03,
+   "r": -0.04,
    "stop_now": 30.2076,
    "hit_2r": false,
    "max_r": 0.0
@@ -5626,12 +5626,12 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-21",
-   "entry": 13.4747,
+   "entry": 13.4167,
    "risk": 3.6464,
-   "r": -0.19,
+   "r": -0.17,
    "stop_now": 9.5636,
    "hit_2r": false,
-   "max_r": 0.06
+   "max_r": 0.07
   },
   {
    "id": "AEHR-rev-2026-12-18",
@@ -5653,7 +5653,7 @@
    "bars_since": 1,
    "new_high": null,
    "entry_date": "2026-12-21",
-   "entry": 57.1085,
+   "entry": 57.0685,
    "risk": 16.8501,
    "r": 0.04,
    "stop_now": 40.1899,
@@ -5857,7 +5857,7 @@
    "r": -0.25,
    "stop_now": 75.8111,
    "hit_2r": false,
-   "max_r": 0.03
+   "max_r": 0.1
   },
   {
    "id": "SPOT-trend-2026-12-18",
