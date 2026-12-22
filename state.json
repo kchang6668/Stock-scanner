@@ -40,6 +40,10 @@
       "date": "2026-12-18",
       "kind": "rev"
     },
+    "ARGX": {
+      "date": "2026-12-22",
+      "kind": "trend"
+    },
     "ARTV:sq": {
       "date": "2026-12-15",
       "kind": "radar"
@@ -83,6 +87,10 @@
     "CHD": {
       "date": "2026-12-16",
       "kind": "trend"
+    },
+    "CNR": {
+      "date": "2026-12-22",
+      "kind": "rev"
     },
     "CORT": {
       "date": "2026-12-18",
@@ -136,6 +144,10 @@
       "date": "2026-12-15",
       "kind": "radar"
     },
+    "FRO": {
+      "date": "2026-12-22",
+      "kind": "rev"
+    },
     "FTNT": {
       "date": "2026-12-14",
       "kind": "trend"
@@ -167,6 +179,10 @@
     "HAS": {
       "date": "2026-12-15",
       "kind": "trend"
+    },
+    "HESM": {
+      "date": "2026-12-22",
+      "kind": "rev"
     },
     "HPQ": {
       "date": "2026-12-18",
@@ -202,6 +218,10 @@
     },
     "INTC": {
       "date": "2026-12-21",
+      "kind": "rev"
+    },
+    "IRTC": {
+      "date": "2026-12-22",
       "kind": "rev"
     },
     "KEYS": {
@@ -284,6 +304,10 @@
       "date": "2026-12-17",
       "kind": "rev"
     },
+    "NU": {
+      "date": "2026-12-22",
+      "kind": "rev"
+    },
     "OPCH": {
       "date": "2026-12-14",
       "kind": "trend"
@@ -317,6 +341,10 @@
       "kind": "rev"
     },
     "QBTS": {
+      "date": "2026-12-22",
+      "kind": "rev"
+    },
+    "RDDT": {
       "date": "2026-12-22",
       "kind": "rev"
     },
