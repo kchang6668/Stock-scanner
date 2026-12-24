@@ -13,8 +13,8 @@
       "kind": "radar"
     },
     "AER": {
-      "date": "2026-12-14",
-      "kind": "trend"
+      "date": "2026-12-24",
+      "kind": "coil"
     },
     "AFRM": {
       "date": "2026-12-17",
@@ -55,6 +55,10 @@
     "AVT": {
       "date": "2026-12-20",
       "kind": "rev"
+    },
+    "AWK": {
+      "date": "2026-12-24",
+      "kind": "trend"
     },
     "BAH": {
       "date": "2026-12-15",
@@ -108,6 +112,10 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "CVNA": {
+      "date": "2026-12-24",
+      "kind": "coil"
+    },
     "CW": {
       "date": "2026-12-20",
       "kind": "rev"
@@ -156,6 +164,10 @@
       "date": "2026-12-15",
       "kind": "radar"
     },
+    "FRHC": {
+      "date": "2026-12-24",
+      "kind": "coil"
+    },
     "FRO": {
       "date": "2026-12-22",
       "kind": "rev"
@@ -172,8 +184,16 @@
       "date": "2026-12-18",
       "kind": "rev"
     },
+    "GEN": {
+      "date": "2026-12-24",
+      "kind": "coil"
+    },
     "GEO": {
       "date": "2026-12-23",
+      "kind": "coil"
+    },
+    "GKOS": {
+      "date": "2026-12-24",
       "kind": "coil"
     },
     "GM": {
@@ -244,6 +264,10 @@
       "date": "2026-12-16",
       "kind": "rev"
     },
+    "KNTK": {
+      "date": "2026-12-24",
+      "kind": "coil"
+    },
     "KOD": {
       "date": "2026-12-15",
       "kind": "trend"
@@ -271,6 +295,10 @@
     "LTH": {
       "date": "2026-12-14",
       "kind": "trend"
+    },
+    "LYV": {
+      "date": "2026-12-24",
+      "kind": "coil"
     },
     "MCHP": {
       "date": "2026-12-22",
@@ -328,12 +356,16 @@
       "date": "2026-12-22",
       "kind": "rev"
     },
+    "OLLI": {
+      "date": "2026-12-24",
+      "kind": "coil"
+    },
     "ONC": {
       "date": "2026-12-23",
       "kind": "coil"
     },
     "OPCH": {
-      "date": "2026-12-14",
+      "date": "2026-12-24",
       "kind": "trend"
     },
     "OUST": {
@@ -440,6 +472,10 @@
       "date": "2026-12-18",
       "kind": "rev"
     },
+    "TENB": {
+      "date": "2026-12-24",
+      "kind": "coil"
+    },
     "TIGO": {
       "date": "2026-12-23",
       "kind": "coil"
@@ -486,6 +522,10 @@
     },
     "VRNS": {
       "date": "2026-12-23",
+      "kind": "coil"
+    },
+    "VRSK": {
+      "date": "2026-12-24",
       "kind": "coil"
     },
     "VRSN": {
