@@ -48,6 +48,10 @@
       "date": "2026-12-22",
       "kind": "trend"
     },
+    "ARMK": {
+      "date": "2026-12-25",
+      "kind": "coil"
+    },
     "ARTV:sq": {
       "date": "2026-12-15",
       "kind": "radar"
@@ -67,6 +71,10 @@
     "BDX": {
       "date": "2026-12-23",
       "kind": "trend"
+    },
+    "BIIB": {
+      "date": "2026-12-25",
+      "kind": "coil"
     },
     "BILL": {
       "date": "2026-12-14",
@@ -99,6 +107,10 @@
     "CHD": {
       "date": "2026-12-16",
       "kind": "trend"
+    },
+    "CME": {
+      "date": "2026-12-25",
+      "kind": "coil"
     },
     "CNR": {
       "date": "2026-12-22",
@@ -244,6 +256,10 @@
       "date": "2026-12-18",
       "kind": "trend"
     },
+    "ICLR": {
+      "date": "2026-12-25",
+      "kind": "coil"
+    },
     "ILMN": {
       "date": "2026-12-16",
       "kind": "rev"
@@ -259,6 +275,10 @@
     "IRTC": {
       "date": "2026-12-22",
       "kind": "rev"
+    },
+    "ITT": {
+      "date": "2026-12-25",
+      "kind": "coil"
     },
     "KEYS": {
       "date": "2026-12-16",
@@ -292,6 +312,10 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "LNTH": {
+      "date": "2026-12-25",
+      "kind": "coil"
+    },
     "LTH": {
       "date": "2026-12-14",
       "kind": "trend"
@@ -323,6 +347,10 @@
     "MRVL": {
       "date": "2026-12-18",
       "kind": "rev"
+    },
+    "MSI": {
+      "date": "2026-12-25",
+      "kind": "coil"
     },
     "MTZ": {
       "date": "2026-12-22",
@@ -416,6 +444,10 @@
       "date": "2026-12-22",
       "kind": "rev"
     },
+    "RKT": {
+      "date": "2026-12-25",
+      "kind": "coil"
+    },
     "RMBS": {
       "date": "2026-12-18",
       "kind": "rev"
@@ -424,9 +456,13 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "RXO": {
+      "date": "2026-12-25",
+      "kind": "coil"
+    },
     "RYTM": {
-      "date": "2026-12-14",
-      "kind": "trend"
+      "date": "2026-12-25",
+      "kind": "coil"
     },
     "SAIC": {
       "date": "2026-12-14",
