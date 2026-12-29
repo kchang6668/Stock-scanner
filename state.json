@@ -68,6 +68,10 @@
       "date": "2026-12-24",
       "kind": "trend"
     },
+    "AXGN": {
+      "date": "2026-12-29",
+      "kind": "coil"
+    },
     "BAH": {
       "date": "2026-12-15",
       "kind": "trend"
@@ -92,9 +96,17 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "BR": {
+      "date": "2026-12-29",
+      "kind": "coil"
+    },
     "BRK-B": {
       "date": "2026-12-18",
       "kind": "trend"
+    },
+    "BRZE": {
+      "date": "2026-12-29",
+      "kind": "coil"
     },
     "BYND:sq": {
       "date": "2026-12-15",
@@ -131,6 +143,10 @@
     "CPA": {
       "date": "2026-12-14",
       "kind": "trend"
+    },
+    "CR": {
+      "date": "2026-12-29",
+      "kind": "coil"
     },
     "CVNA": {
       "date": "2026-12-24",
@@ -195,6 +211,10 @@
     "FAC:sq": {
       "date": "2026-12-15",
       "kind": "radar"
+    },
+    "FLR": {
+      "date": "2026-12-29",
+      "kind": "coil"
     },
     "FOX": {
       "date": "2026-12-28",
@@ -352,6 +372,10 @@
       "date": "2026-12-14",
       "kind": "trend"
     },
+    "LNG": {
+      "date": "2026-12-29",
+      "kind": "coil"
+    },
     "LNTH": {
       "date": "2026-12-25",
       "kind": "coil"
@@ -424,6 +448,10 @@
       "date": "2026-12-17",
       "kind": "rev"
     },
+    "NSIT": {
+      "date": "2026-12-29",
+      "kind": "coil"
+    },
     "NTAP": {
       "date": "2026-12-18",
       "kind": "rev"
@@ -483,6 +511,10 @@
     "QBTS": {
       "date": "2026-12-22",
       "kind": "rev"
+    },
+    "QLYS": {
+      "date": "2026-12-29",
+      "kind": "coil"
     },
     "RDDT": {
       "date": "2026-12-22",
@@ -600,6 +632,10 @@
       "date": "2026-12-18",
       "kind": "rev"
     },
+    "TSN": {
+      "date": "2026-12-29",
+      "kind": "coil"
+    },
     "TXG": {
       "date": "2026-12-16",
       "kind": "rev"
@@ -627,6 +663,10 @@
     "VLTO": {
       "date": "2026-12-18",
       "kind": "trend"
+    },
+    "VRDN": {
+      "date": "2026-12-29",
+      "kind": "coil"
     },
     "VRNS": {
       "date": "2026-12-23",
