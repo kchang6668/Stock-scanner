@@ -87,11 +87,13 @@ def thin(mask, gap=GAP):
 def main():
     end = date.today()
     cal = {}
-    try:
-        cal = earnings_calendar(end - timedelta(days=365 * YEARS), end + timedelta(days=30))
+    try:  # slow (one request per day, 10 years) and sometimes throttled, so only with --earnings
+        cal = {} if "--earnings" not in sys.argv else earnings_calendar(end - timedelta(days=365 * YEARS), end + timedelta(days=30))
     except Exception as exc:
         print(f"Earnings calendar failed ({exc})")
+    print("Downloading prices", flush=True)
     data = ss.load_data(ss.all_us_stocks() + [ss.COIL_MARKET_SYMBOL], period=f"{YEARS}y")
+    print(f"{len(data)} stocks loaded", flush=True)
     analyse(data, cal)
 
 
@@ -181,7 +183,7 @@ def analyse(data, cal):
         F = [("under 2% below the high", k["dist"] < .02), ("2-4% below the high", k["dist"] >= .02),
              ("6-month strength top 30%", k["rs"] >= .7), ("6-month strength top 10%", k["rs"] >= .9),
              ("6-month strength below top 30%", k["rs"] < .7),
-             ("no earnings within 12 sessions", ~(k["earn"] <= 12)), ("earnings within 12 sessions", k["earn"] <= 12),
+             ("earnings within 12 sessions", k["earn"] <= 12),
              ("base stop under 2.5 ATR away", k["riskatr"] < 2.5), ("base stop 2.5+ ATR away", k["riskatr"] >= 2.5),
              ("volatile (ATR 3%+ of price)", k["atrp"] >= .03), ("quiet (ATR under 2%)", k["atrp"] < .02)]
         if lab.startswith("LAST"):
