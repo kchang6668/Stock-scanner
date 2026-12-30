@@ -2,6 +2,7 @@
 Signal scanner v4 (US stocks, USD): finds stocks setting up to break out, and tells
 you when to sell. It does NOT place trades. Alerts go to your iPhone via ntfy.
 
+  DIP    : a strong stock in an uptrend just dropped hard. Limit buy, then limit sell a few days later.
   TREND  : confirmed uptrend, a pullback with real room to the 60-day high (R:R >= MIN_RR)
            or a fresh volume-backed breakout.
   COIL   : tight base just under the 60-day high. You place a buy-stop above the high,
@@ -18,7 +19,7 @@ Setup:
 
 holdings.json (edit it in the GitHub app after you buy or sell):
     {"AMD": {"entry": 160.50, "stop": 155.00, "date": "2026-12-15"}}
-    Add "kind": "coil" for a breakout-watch or early buy. Delete the entry when you sell.
+    Add "kind": "coil" for a breakout-watch or early buy, "kind": "dip" for a dip buy. Delete the entry when you sell.
 
 Usage (run after the close; orders are for the next session):
     python signal_scanner.py                   # scan WATCHLIST, push alerts
@@ -90,6 +91,18 @@ COIL_MARKET_SYMBOL = "SPY"     # COIL buys only when this is above its 50 EMA an
 #   breakout odds <  50%: early +0.00R                 |  buy-stop +0.10R  -> these stay buy-stop only
 # 2016-2023, all odds: early +0.15R, buy-stop +0.09R. The differences are within noise. An early buy that
 # did not break out within 10 sessions averaged about -0.6R, one that did about +0.6R.
+# BUY THE DIP: buy low, sell high in a few days. A strong, lively stock in an uptrend has just dropped hard.
+# Limit buy 0.5 ATR under the close (next session only), limit sell 1 ATR above the fill, stop 3 ATR under it,
+# out at the next open after 10 sessions. research/dip_live_check.py, whole market, 5 bps slippage:
+#   2016-2023: win 74%, avg +0.09R  |  last 3 years: win 72%, avg +0.08R; about 40% of the limits fill
+#   Same orders on random days in the same kind of stock: win 68% / 70%, +0.01R / +0.05R.
+# Wins average +0.35R and losses -0.6R, so it needs the high win rate. 2022 lost money (57%, -0.10R).
+DIP_RSI2 = 10.0                # 2-day RSI under this (set to 0 to turn dip buys off)
+DIP_MIN_ATR_PCT = 0.03         # ATR at least 3% of the price
+DIP_MIN_RS = 0.70              # 6-month return in the top 30% of the market
+DIP_LIMIT_ATR, DIP_SELL_ATR, DIP_STOP_ATR = 0.5, 1.0, 3.0
+DIP_MAX_DAYS = 10
+MAX_DIP_ALERTS = 10
 EARLY_MIN_ODDS = 0.50          # set to 2 to turn early buys off
 EARLY_MIN_STOP = 0.015         # no early buy if the stop is under 1.5% away (often pinned at a takeover price)
 PUSH_FRESH_BREAKOUTS = False   # False = TREND buys that already closed at a new 60-day high are listed, not pushed
@@ -329,6 +342,11 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
     df["is_coil_young"] = young_up & tight_base & young_ok
     df["coil_trigger"] = res * (1 + COIL_TRIGGER_BUFFER)
     df["coil_stop"] = low_n - COIL_STOP_ATR_BUFFER * df["atr"]
+
+    # BUY THE DIP (the market filter and 6-month strength are applied in scan())
+    df["is_dip"] = (df["liquid"] & (df["close"] > df["ema200"]) & (df["ema50"] > df["ema200"])
+                    & (df["ema200"] > df["ema200"].shift(20)) & (df["atr"] / df["close"] >= DIP_MIN_ATR_PCT)
+                    & (rsi(df["close"], 2) < DIP_RSI2) & warm)
 
     # REVERSAL rules (exactly as tested in research/reversal_research.py)
     vol_r = df["volume"] / df["volume"].rolling(20).mean().shift(1)
@@ -574,6 +592,9 @@ def analyze(symbol: str, df: pd.DataFrame, news: float = 0.0) -> dict | None:
         rev_rule="pullback reclaims the 20-day" if bool(last["rev_reclaim"]) else "higher low + new 10-day high",
         rev_stop=last["rev_stop"], rev_arm=close + TRAIL_AFTER_R * (close - last["rev_stop"]),
         rev_shares=size(close, last["rev_stop"]),
+        is_dip=(not young) and bool(last["is_dip"]), dip_limit=close - DIP_LIMIT_ATR * atr,
+        dip_sell=close + (DIP_SELL_ATR - DIP_LIMIT_ATR) * atr, dip_stop=close - (DIP_LIMIT_ATR + DIP_STOP_ATR) * atr,
+        dip_shares=size(close - DIP_LIMIT_ATR * atr, close - (DIP_LIMIT_ATR + DIP_STOP_ATR) * atr),
     )
 
 
@@ -609,6 +630,14 @@ def format_rev(a: dict) -> str:
         f"\n  weak-market signal: tested +0.27R to +0.52R/trade when SPY was not in an uptrend"
         + event_line(a)
     )
+
+
+def format_dip(a: dict) -> str:
+    lim, sell, stop = a["dip_limit"], a["dip_sell"], a["dip_stop"]
+    return (f"BUY THE DIP {a['symbol']}: limit buy {lim:.2f}, next session only (now {a['close']:.2f}) | ~{a['dip_shares']} sh\n"
+            f"  if it fills: limit sell {sell:.2f} (+{(sell / lim - 1) * 100:.1f}%), stop {stop:.2f} "
+            f"(-{(1 - stop / lim) * 100:.1f}%), sell after {DIP_MAX_DAYS} sessions if neither is hit"
+            + why_line({**a, "egap": None}) + event_line(a))
 
 
 def is_early(a: dict) -> bool:
@@ -657,11 +686,13 @@ def holding_status(sym: str, h: dict, df: pd.DataFrame, state: dict) -> dict:
     edate = pd.Timestamp(h["date"]) if h.get("date") else df.index[-1]
     since = df[df.index >= edate]
     stopped = None
+    dip = h["kind"] == "dip"
     for ts, row in since.iterrows():
         if row["low"] <= pos["stop"]:
             stopped = str(ts.date())
             break
-        update_trail(pos, row["high"], row["atr"])
+        if not dip:
+            update_trail(pos, row["high"], row["atr"])
     close = float(last["close"])
     sh = h.get("shares")
     return dict(
@@ -673,10 +704,30 @@ def holding_status(sym: str, h: dict, df: pd.DataFrame, state: dict) -> dict:
         stop_initial=_num(h["stop"]), stop_now=_num(pos["stop"]), stop_told=_num(state["stops"].get(sym, h["stop"])),
         stop_dist_pct=_num((close - pos["stop"]) / close * 100, 1),
         risk_now=_num((close - pos["stop"]) * sh, 0) if sh else None,
-        trailing=bool(pos["armed"]), trail_from=_num(h["entry"] + TRAIL_AFTER_R * pos["risk"]),
-        high_since=_num(pos["high"]), sessions_held=max(len(since) - 1, 0), max_sessions=MAX_HOLD_DAYS,
+        trailing=bool(pos["armed"]), trail_from=None if dip else _num(h["entry"] + TRAIL_AFTER_R * pos["risk"]),
+        sell_limit=_num(dip_target(h)) if dip else None,
+        high_since=_num(pos["high"]), sessions_held=max(len(since) - 1, 0), max_sessions=DIP_MAX_DAYS if dip else MAX_HOLD_DAYS,
         stop_hit_on=stopped, score=_num(last["score"], 0),
     )
+
+
+def dip_target(h: dict) -> float:
+    """The limit-sell price of a dip buy (1 ATR; its stop is 3 ATR)."""
+    return h["entry"] + (h["entry"] - h["stop"]) * DIP_SELL_ATR / DIP_STOP_ATR
+
+
+def check_dip(sym: str, h: dict, since: pd.DataFrame):
+    tgt, close = dip_target(h), since["close"].iloc[-1]
+    tail = f"now {close:.2f} ({(close / h['entry'] - 1) * 100:+.1f}%)"
+    for i, (ts, row) in enumerate(since.iterrows()):
+        if row["low"] <= h["stop"]:
+            return "exit", f"SELL {sym}: stop {h['stop']:.2f} was hit on {ts.date()}. Exit if you are still in it | {tail}", None
+        if i and row["high"] >= tgt:
+            return "exit", (f"SELL {sym}: reached the sell price {tgt:.2f} on {ts.date()}. If your limit sell filled, "
+                            f"remove it from holdings.json; if not, sell | {tail}"), None
+    if len(since) - 1 >= DIP_MAX_DAYS:
+        return "exit", f"SELL {sym} at the next open: {len(since) - 1} sessions without reaching {tgt:.2f} | {tail}", None
+    return None, "", None
 
 
 def check_holding(sym: str, h: dict, df: pd.DataFrame, news: float, state: dict):
@@ -689,6 +740,8 @@ def check_holding(sym: str, h: dict, df: pd.DataFrame, news: float, state: dict)
     since = df[df.index >= edate]
     if since.empty:
         since = df.tail(1)
+    if h["kind"] == "dip":
+        return check_dip(sym, h, since)
 
     hit = None
     for ts, row in since.iterrows():
@@ -872,7 +925,12 @@ def setup_json(a: dict, kind: str) -> dict:
         earnings_since=e.get("since"), earnings_surprise_pct=_num(e.get("surprise"), 1),
         young=bool(a.get("young")), bars=a.get("bars"),
     )
-    if kind == "rev":
+    if kind == "dip":
+        d.update(entry_limit=_num(a["dip_limit"]), sell_limit=_num(a["dip_sell"]), stop=_num(a["dip_stop"]),
+                 stop_pct=_num((1 - a["dip_stop"] / a["dip_limit"]) * 100, 1),
+                 gain_pct=_num((a["dip_sell"] / a["dip_limit"] - 1) * 100, 1),
+                 shares=a["dip_shares"], rs_pct=_num(a.get("rs_pct"), 3), max_sessions=DIP_MAX_DAYS)
+    elif kind == "rev":
         d.update(entry_limit=_num(a["max_entry"]), stop=_num(a["rev_stop"]), trail_from=_num(a["rev_arm"]),
                  rule=a["rev_rule"], stop_pct=_num((a["close"] - a["rev_stop"]) / a["close"] * 100, 1))
     elif kind == "buy":
@@ -927,7 +985,9 @@ def track_new(track: dict, groups: dict, today: date) -> int:
                        signal_date=sig, logged=today.isoformat(), close=_num(a["close"]), high60=_num(a["resistance"]),
                        p_fill=_num(o.get("p_fill"), 3), p_win=_num(o.get("p_win"), 3), dtc=_num(a.get("dtc"), 1),
                        watchlist=a["symbol"] in WATCHLIST, status="waiting")
-            if kind == "rev":
+            if kind == "dip":
+                rec.update(limit=_num(a["dip_limit"], 4), atr=_num(a["atr"], 4))
+            elif kind == "rev":
                 rec.update(stop=_num(a["rev_stop"], 4), max_entry=_num(a["max_entry"], 4), rule=a["rev_rule"])
             elif kind == "early":
                 rec.update(stop=_num(a["coil_stop"], 4), max_entry=_num(a["trigger"], 4))
@@ -940,6 +1000,31 @@ def track_new(track: dict, groups: dict, today: date) -> int:
             recent[(a["symbol"], kind)] = sig
             n += 1
     return n
+
+
+def replay_dip(rec: dict, o, h, l, c, dates):
+    """Limit buy on the first session, then limit sell / stop / time exit (as in research/dip_live_check.py)."""
+    if l[0] > rec["limit"]:
+        rec.update(status="expired", reason="limit buy not reached", exit_date=dates[0])
+        return
+    slip = SLIPPAGE_BPS / 10000.0
+    e, atr = min(o[0], rec["limit"]), rec["atr"]
+    risk, stop, tgt = DIP_STOP_ATR * atr, e - DIP_STOP_ATR * atr, e + DIP_SELL_ATR * atr
+    rec.update(entry_date=dates[0], entry=_num(e * (1 + slip), 4), risk=_num(risk, 4), stop=_num(stop, 4),
+               target=_num(tgt, 4), stop_now=_num(stop, 4))
+    for i in range(len(c)):
+        px, why = None, None
+        if i > DIP_MAX_DAYS:
+            px, why = o[i], "time exit"
+        elif l[i] <= stop:
+            px, why = (min(o[i], stop) if i else stop), "stop"
+        elif i and h[i] >= tgt:
+            px, why = max(o[i], tgt), "sold at the limit"
+        if px is not None:
+            rec.update(status="closed", exit_date=dates[i], exit_reason=why,
+                       r=_num((px * (1 - slip) - e * (1 + slip)) / risk, 2))
+            return
+    rec.update(status="open", r=_num((c[-1] - e * (1 + slip)) / risk, 2))
 
 
 def track_replay(rec: dict, df: pd.DataFrame):
@@ -957,6 +1042,8 @@ def track_replay(rec: dict, df: pd.DataFrame):
         rec["new_high"] = bool((w > rec["high60"]).any()) if (len(w) == bm.BO_WINDOW or (w > rec["high60"]).any()) else None
     if n == 0:
         return
+    if rec["kind"] == "dip":
+        return replay_dip(rec, o, h, l, c, dates)
     i0 = None
     if rec["kind"] == "rev":
         if not (rec["stop"] < o[0] <= rec["max_entry"]):
@@ -1068,6 +1155,7 @@ def track_summary(track: dict) -> dict:
     groups = {
         "TREND buys (pushed)": [r for r in recs if r["kind"] == "trend" and r["group"] == "alert"],
         "TREND, qualified not pushed": [r for r in recs if r["kind"] == "trend" and r["group"] == "extra"],
+        "Buy the dip": [r for r in recs if r["kind"] == "dip"],
         "Early buys, before the breakout": [r for r in recs if r["kind"] == "early"],
         "Breakouts (pushed)": [r for r in recs if r["kind"] == "coil" and r["group"] == "alert"],
         "Breakouts, qualified not pushed": [r for r in recs if r["kind"] == "coil" and r["group"] == "extra"],
@@ -1088,7 +1176,7 @@ def track_summary(track: dict) -> dict:
                                               ("Breakouts", [r for r in recs if r["kind"] == "coil"]))},
         backtest=dict(trend=dict(win_rate=0.30, avg_r=0.12, pf=1.19), coil=dict(win_rate=0.47, avg_r=0.15, pf=1.31),
                       rev=dict(win_rate=0.55, avg_r=0.39, pf=2.10),
-                      early=dict(win_rate=0.38, avg_r=0.12, pf=1.20)),
+                      dip=dict(win_rate=0.72, avg_r=0.08, pf=1.46), early=dict(win_rate=0.38, avg_r=0.12, pf=1.20)),
         records=sorted(recs, key=lambda r: (r["signal_date"], r["symbol"]), reverse=True)[:150],
     )
 
@@ -1104,6 +1192,8 @@ def write_latest(**k):
                     close=_num(spy["close"]) if spy is not None else None,
                     avg50=_num(spy["ema50"]) if spy is not None else None,
                     avg200=_num(spy["ema200"]) if spy is not None else None),
+        dips=[setup_json(a, "dip") for a in k.get("dips", [])],
+        more_dips=[setup_json(a, "dip") for a in k.get("more_dips", [])],
         buys=[setup_json(a, "buy") for a in k["buys"]],
         breakouts=[setup_json(a, "early" if is_early(a) else "coil") for a in k["coils"]],
         more_buys=[setup_json(a, "buy") for a in k["more_buys"]],
@@ -1177,7 +1267,8 @@ def earnings_gap_ago(df: pd.DataFrame, report_days: set) -> int | None:
     return int(len(hit) - 1 - idx[-1]) if len(idx) else None
 
 
-def scan(universe_mode: str = DEFAULT_UNIVERSE):
+def scan(universe_mode: str = DEFAULT_UNIVERSE, preview: bool = False):
+    """preview: no push, nothing remembered; only latest_scan.json is written."""
     today = datetime.now(ZoneInfo("America/New_York")).date()
     state = load_state()
     holdings, notes = load_holdings()
@@ -1218,6 +1309,8 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
 
     buys, coils, exits, raises, recent, paused, positions, revs = [], [], [], [], [], [], [], []
     new_alerts, new_stops = {}, {}
+    dips = []
+    dip_mkt_ok = spy_df is not None and not spy_df.empty and bool(spy_df["close"].iloc[-1] > spy_df["ema200"].iloc[-1])
 
     for sym in symbols:
         raw = data.get(sym)
@@ -1266,7 +1359,10 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
             if sym in WATCHLIST:
                 notes.append(f"{sym}: below the price / liquidity filter")
             continue
-        if recently_alerted(state, sym, today):
+        old = recently_alerted(state, sym, today)
+        if a["is_dip"] and dip_mkt_ok and a["dip_shares"] >= 1 and not (old and state["alerts"][sym].get("kind") == "dip"):
+            dips.append(a)
+        if old:
             if a["trend_ok"] or a["is_coil"] or (a["is_rev"] and not coil_mkt_ok):
                 recent.append(sym)
             continue
@@ -1309,7 +1405,18 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
         return (x["symbol"] not in WATCHLIST, not is_early(x), not (x.get("dtc") is not None and x["dtc"] < LOW_DTC),
                 *by_breakout_odds(x)[1:])
 
-    add_event_data(buys + coils + paused + revs)
+    rs_rank = market_rs(data) if universe_mode == "all" else {}
+    for a in dips:
+        a["rs_pct"] = rs_rank.get(a["symbol"])
+    dips = sorted((a for a in dips if a["rs_pct"] is None or a["rs_pct"] >= DIP_MIN_RS), key=lambda a: -(a["rs_pct"] or 0))
+    more_dips, dips = dips[MAX_DIP_ALERTS:], dips[:MAX_DIP_ALERTS]
+    # one plan per stock: a pushed dip buy replaces any other new-setup alert on the same stock
+    dip_syms = {a["symbol"] for a in dips}
+    buys, coils, revs = ([a for a in g if a["symbol"] not in dip_syms] for g in (buys, coils, revs))
+    recent = [x for x in recent if x not in dip_syms]
+    for x in dip_syms:
+        new_alerts[x] = {"kind": "dip", "date": today.isoformat()}
+    add_event_data(buys + coils + paused + revs + dips + more_dips)
     skipped_earn = []
     for a in list(buys):
         why = earnings_block(a)
@@ -1322,7 +1429,6 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
         notes.insert(0, "TREND buys skipped for earnings: " + "; ".join(skipped_earn[:10]) + more)
     buys.sort(key=by_breakout_odds)
     coils.sort(key=coil_rank)
-    rs_rank = market_rs(data) if universe_mode == "all" else {}
     report_days = recent_earnings_days() if buys else {}
     for a in buys:
         a["rs_pct"] = rs_rank.get(a["symbol"])
@@ -1345,6 +1451,9 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
         new_alerts.pop(a["symbol"], None)
     blocks = exits + raises
     early = [a for a in coils if is_early(a)]
+    blocks += [format_dip(a) for a in dips]
+    if more_dips:
+        blocks.append("Also qualified (BUY THE DIP): " + ", ".join(a["symbol"] for a in more_dips))
     blocks += [format_early(a) for a in early]
     blocks += [format_buy(a) for a in buys]
     blocks += [format_coil(a) for a in coils if a not in early]
@@ -1381,29 +1490,31 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
     if notes:
         extras.append("Notes:\n" + "\n".join(notes[:8]) + (f"\n(+{len(notes) - 8} more)" if len(notes) > 8 else ""))
 
-    title = (f"{len(early)} early buy, {len(buys)} trend buy, {len(coils) - len(early)} breakout watch, " + (f"{len(revs)} reversal, " if revs else "")
+    title = (f"{len(dips)} dip buy, {len(early)} early buy, {len(buys)} trend buy, {len(coils) - len(early)} breakout watch, " + (f"{len(revs)} reversal, " if revs else "")
              + f"{len(exits) + len(raises)} position alert(s)")
     if blocks:
         footer = ("After a buy: add it to holdings.json to get SELL / RAISE STOP alerts. "
                   "After you sell: remove it. Alerts only, not advice.")
         body = blocks + extras + [footer]
         print("\n" + "\n\n".join(body))
-        ok = notify(title, body, high=True)
+        ok = False if preview else notify(title, body, high=True)
     else:
         body = ["No new setups today."] + extras
         print("\n" + "\n\n".join(body))
-        ok = notify("No new setups", body) if SEND_EMPTY else False
+        ok = notify("No new setups", body) if SEND_EMPTY and not preview else False
 
     track_summary_ = None
     try:
         track = load_track()
         logged = track_new(track, {"alert": [(a, "trend") for a in buys] + [(a, "coil") for a in coils]
-                                   + [(a, "rev") for a in revs] + [(a, "early") for a in early],
-                                   "extra": [(a, "trend") for a in more_buys + low_odds] + [(a, "coil") for a in more_coils]
+                                   + [(a, "rev") for a in revs] + [(a, "early") for a in early]
+                                   + [(a, "dip") for a in dips],
+                                   "extra": [(a, "trend") for a in more_buys + low_odds] + [(a, "coil") for a in more_coils] + [(a, "dip") for a in more_dips]
                                    + [(a, "rev") for a in more_revs],
                                    "paused": [(a, "coil") for a in paused]}, today)
         notes += track_update(track, data)
-        save_track(track)
+        if not preview:
+            save_track(track)
         track_summary_ = track_summary(track)
         print(f"Live results: logged {logged} new signals, {len(track['records'])} tracked")
     except Exception as exc:  # tracking must never stop the alerts
@@ -1414,7 +1525,7 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
                      positions=positions,
                      universe=universe_mode, scanned=len(symbols), pushed=bool(ok),
                      coil_mkt_ok=coil_mkt_ok, mkt_ok=mkt_ok, buys=buys, coils=coils, more_buys=more_buys + low_odds,
-                     revs=revs, more_revs=more_revs,
+                     revs=revs, more_revs=more_revs, dips=dips, more_dips=more_dips,
                      more_coils=more_coils, paused=paused, exits=exits, raises=raises,
                      skipped_earn=skipped_earn, recent=recent, notes=notes)
     except Exception as exc:  # the app file must never stop alerts from being recorded
@@ -1579,6 +1690,7 @@ def train_model(universe_mode: str = "all"):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
+    ap.add_argument("--preview", action="store_true", help="scan without pushing or remembering anything")
     ap.add_argument("--backtest", action="store_true")
     ap.add_argument("--train", action="store_true", help="fit breakout_model.json (use with --universe all)")
     ap.add_argument("--universe", choices=["watchlist", "sp500", "nasdaq100", "all"], default=DEFAULT_UNIVERSE)
@@ -1588,4 +1700,4 @@ if __name__ == "__main__":
     elif args.backtest:
         backtest(args.universe)
     else:
-        scan(args.universe)
+        scan(args.universe, preview=args.preview)

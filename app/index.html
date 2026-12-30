@@ -244,6 +244,7 @@ function oddsCell(label, v, cls = "") {
 function tags(s) {
   const t = [];
   if (s.watchlist) t.push(el("span", { class: "tag" }, "watchlist"));
+  if (s.kind === "dip") t.push(el("span", { class: "tag g" }, "dip"));
   if (s.early) t.push(el("span", { class: "tag g" }, "early buy"));
   if (s.fresh_breakout) t.push(el("span", { class: "tag g" }, "fresh breakout"));
   if (s.days_to_cover != null && s.days_to_cover < 2) t.push(el("span", { class: "tag g" }, "lightly shorted"));
@@ -255,7 +256,17 @@ function tags(s) {
   return t;
 }
 
+function dipCard(s) {
+  const c = (label, v) => el("div", {}, label, el("span", {}, v));
+  return el("div", { class: "card", onclick: () => detail(s) },
+    el("div", { class: "row" }, el("div", {}, el("span", { class: "sym" }, s.symbol), tags(s)),
+      el("div", { class: "price" }, fmt(s.close))),
+    el("div", { class: "grid" }, c("Limit buy", fmt(s.entry_limit)), c("Limit sell", fmt(s.sell_limit)), c("Stop", fmt(s.stop)),
+      c("Shares", s.shares), c("Gain if sold", "+" + fmt(s.gain_pct, 1) + "%"), c("Loss if stopped", "-" + fmt(s.stop_pct, 1) + "%")));
+}
+
 function card(s) {
+  if (s.kind === "dip") return dipCard(s);
   const isBuy = s.kind === "buy" || s.kind === "rev";
   return el("div", { class: "card", onclick: () => detail(s) },
     el("div", { class: "row" },
@@ -287,7 +298,7 @@ function render() {
     + (fresh > 30 ? " · no newer scan yet" : "");
   const earlyN = (data.breakouts || []).filter((s) => s.early).length;
   const brk = (data.breakouts || []).length - earlyN, paused = (data.paused_breakouts || []).length;
-  $("#n-buys").textContent = earlyN + (data.buys || []).length + (data.reversals || []).length;
+  $("#n-buys").textContent = (data.dips || []).length + earlyN + (data.buys || []).length + (data.reversals || []).length;
   $("#n-breakouts").textContent = brk || (paused ? paused : 0);
   $("#n-positions").textContent = (data.positions || []).length || (data.position_alerts || []).length;
   const tg = data.track && data.track.groups ? Object.values(data.track.groups) : [];
@@ -307,6 +318,8 @@ function renderBody() {
   let kids = [];
   if (tab === "buys") {
     kids = [
+      section("Buy the dip", data.dips || [], "No strong stocks on a sharp dip in this scan."),
+      (data.more_dips || []).length ? section("More dips (not pushed)", data.more_dips, "") : null,
       section("Early buys, before the breakout", (data.breakouts || []).filter((s) => s.early),
         data.market && !data.market.breakouts_allowed ? "Paused by the market filter." : "No early buys in this scan."),
       section("TREND buys, ranked by breakout odds", data.buys || [], "No new TREND buys in this scan."),
@@ -368,7 +381,7 @@ function positionCard(h) {
   if (h.stop_hit_on) tagList.push(el("span", { class: "tag r" }, "stop hit " + h.stop_hit_on));
   else if (h.trailing) tagList.push(el("span", { class: "tag g" }, "trailing"));
   if (h.stop_dist_pct != null && h.stop_dist_pct < 2 && !h.stop_hit_on) tagList.push(el("span", { class: "tag a" }, "near stop"));
-  tagList.push(el("span", { class: "tag" }, h.kind === "coil" ? "breakout trade" : "TREND trade"));
+  tagList.push(el("span", { class: "tag" }, h.kind === "dip" ? "dip trade" : h.kind === "coil" ? "breakout trade" : "TREND trade"));
   return el("div", { class: "card", style: "cursor:default" },
     el("div", { class: "row" },
       el("div", {}, el("span", { class: "sym" }, h.symbol), tagList),
@@ -381,7 +394,7 @@ function positionCard(h) {
       cell("Stop now", fmt(h.stop_now)),
       cell("To stop", h.stop_dist_pct == null ? "–" : fmt(h.stop_dist_pct, 1) + "%"),
       cell("At risk", h.risk_now == null ? "–" : "$" + Math.round(h.risk_now).toLocaleString()),
-      cell("Trail starts", h.trailing ? "active" : fmt(h.trail_from)),
+      h.sell_limit != null ? cell("Limit sell", fmt(h.sell_limit)) : cell("Trail starts", h.trailing ? "active" : fmt(h.trail_from)),
       cell("Held", `${h.sessions_held} / ${h.max_sessions}`)),
     h.stop_told != null && h.stop_now != null && h.stop_now > h.stop_told
       ? el("div", { class: "small", style: "margin-top:8px" }, `Last stop sent to you: ${fmt(h.stop_told)}`) : null);
@@ -420,7 +433,7 @@ function resultsView() {
     + "stop, 4 ATR trail after +1R, 40-session limit). These are the scanner's results, not your own trades.")];
   out.push(el("h2", {}, "By signal type"));
   for (const [k, g] of Object.entries(t.groups))
-    out.push(statBlock(k, g, k.startsWith("TREND") ? bt.trend : k.startsWith("Reversal") ? bt.rev : k.startsWith("Early") ? bt.early : bt.coil));
+    out.push(statBlock(k, g, k.startsWith("TREND") ? bt.trend : k.startsWith("Reversal") ? bt.rev : k.startsWith("Early") ? bt.early : k.startsWith("Buy the dip") ? bt.dip : bt.coil));
   if (t.trend_by_odds && Object.keys(t.trend_by_odds).length) {
     out.push(el("h2", {}, "TREND by breakout odds (backtest: higher odds did better)"));
     for (const [k, g] of Object.entries(t.trend_by_odds)) out.push(statBlock(k, g, null));
@@ -435,10 +448,10 @@ function resultsView() {
   const recs = t.records || [];
   if (recs.length) {
     out.push(el("h2", {}, `Recent signals (${recs.length})`));
-    const label = { waiting: "waiting", open: "open", closed: "closed", expired: "no breakout", skipped: "not entered" };
+    const label = { waiting: "waiting", open: "open", closed: "closed", expired: "not filled", skipped: "not entered" };
     out.push(el("div", { class: "list" }, recs.map((r) => {
       const grp = r.group === "alert" ? "" : r.group === "paused" ? " · paused" : " · not pushed";
-      const kindName = r.kind === "trend" ? "TREND" : r.kind === "rev" ? "reversal" : r.kind === "early" ? "early buy" : "breakout";
+      const kindName = r.kind === "trend" ? "TREND" : r.kind === "rev" ? "reversal" : r.kind === "early" ? "early buy" : r.kind === "dip" ? "dip buy" : "breakout";
       const why = r.status === "closed" ? ` · ${r.exit_reason} ${r.exit_date}` : r.reason ? ` · ${r.reason}` : "";
       const rv = r.r == null ? "" : signR(r.r);
       return el("div", { class: "rec" },
@@ -457,8 +470,9 @@ function detail(s) {
   const add = (k, v) => { if (v != null && v !== "") kv.push(el("dt", {}, k), el("dd", {}, v)); };
   add("Close", fmt(s.close));
   add("60-day high", s.high60 != null ? `${fmt(s.high60)} (${fmt(s.dist_to_high_pct, 1)}% above)` : null);
-  add("Breakout odds (10 sessions)", s.odds_breakout != null ? pct(s.odds_breakout) : "not scored (too far from the high)");
-  add(s.early ? "+2R after a breakout (buy-stop plan)" : "+2R before the stop", s.odds_2r != null ? pct(s.odds_2r) : null);
+  if (s.rs_pct != null) add("6-month strength", `top ${Math.max(1, Math.round((1 - s.rs_pct) * 100))}% of the market`);
+  if (s.kind !== "dip") add("Breakout odds (10 sessions)", s.odds_breakout != null ? pct(s.odds_breakout) : "not scored (too far from the high)");
+  if (s.kind !== "dip") add(s.early ? "+2R after a breakout (buy-stop plan)" : "+2R before the stop", s.odds_2r != null ? pct(s.odds_2r) : null);
   if (isBuy) add("Reward : risk", fmt(s.rr, 1));
   add("Trend score", fmt(s.score, 0));
   add("ADX / RSI", `${fmt(s.adx, 0)} / ${fmt(s.rsi, 0)}`);
@@ -469,7 +483,14 @@ function detail(s) {
     add("Last report", `${s.earnings_since} sessions ago, ${s.earnings_surprise_pct > 0 ? "+" : ""}${fmt(s.earnings_surprise_pct, 0)}% surprise`);
   add("Prices as of", s.asof);
 
-  const plan = s.kind === "rev"
+  const plan = s.kind === "dip"
+    ? [el("b", {}, "Buy the dip plan"), el("br"),
+       `1. Limit buy ${s.shares} shares at ${fmt(s.entry_limit)}, next session only. About 4 in 10 fill.`, el("br"),
+       `2. If it fills, from the next session: limit sell at ${fmt(s.sell_limit)} (+${fmt(s.gain_pct, 1)}%).`, el("br"),
+       `3. Get out if it falls to ${fmt(s.stop)} (-${fmt(s.stop_pct, 1)}%).`, el("br"),
+       `4. Neither after ${s.max_sessions} sessions: sell at the next open.`, el("br"),
+       "Tested: about 7 in 10 won over 2016-2026, but the average loss was nearly twice the average win."]
+    : s.kind === "rev"
     ? [el("b", {}, "Reversal plan (" + (s.rule || "") + ")"), el("br"),
        `Buy at the next open, limit ${fmt(s.entry_limit)} (skip if it opens higher).`, el("br"),
        `Stop ${fmt(s.stop)} (${fmt(s.stop_pct, 1)}% below the close, under the 10-day low). Start trailing (4 ATR) once it reaches ${fmt(s.trail_from)}.`, el("br"),
