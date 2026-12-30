@@ -6,6 +6,8 @@ you when to sell. It does NOT place trades. Alerts go to your iPhone via ntfy.
            or a fresh volume-backed breakout.
   COIL   : tight base just under the 60-day high. You place a buy-stop above the high,
            so you are in as it breaks out.
+           EARLY BUY = the same setup with breakout odds >= EARLY_MIN_ODDS, bought at the
+           next open while it is still under the high.
   SELL   : for stocks listed in holdings.json: stop hit, trend broken, time exit, and
            "RAISE STOP" alerts as the trailing stop moves up.
 
@@ -16,7 +18,7 @@ Setup:
 
 holdings.json (edit it in the GitHub app after you buy or sell):
     {"AMD": {"entry": 160.50, "stop": 155.00, "date": "2026-12-15"}}
-    Add "kind": "coil" for a breakout-watch buy. Delete the entry when you sell.
+    Add "kind": "coil" for a breakout-watch or early buy. Delete the entry when you sell.
 
 Usage (run after the close; orders are for the next session):
     python signal_scanner.py                   # scan WATCHLIST, push alerts
@@ -82,6 +84,15 @@ COIL_TRIGGER_BUFFER = 0.001    # buy-stop 0.1% above resistance
 COIL_STOP_ATR_BUFFER = 0.5     # stop = coil low - 0.5 ATR
 COIL_VALID_DAYS = 10           # cancel the buy-stop if unfilled after this many sessions
 COIL_MARKET_SYMBOL = "SPY"     # COIL buys only when this is above its 50 EMA and the 50 EMA is above the 200 EMA
+# EARLY BUY: get in BEFORE the breakout, at the next open, while the coil is still under its high.
+# research/early_entry_research.py, whole market, same signals, last 3 years (odds model unseen):
+#   breakout odds >= 50%: early about +0.12R, win 38%  |  waiting for the buy-stop about +0.13R, win 46%
+#   breakout odds <  50%: early +0.00R                 |  buy-stop +0.10R  -> these stay buy-stop only
+# 2016-2023, all odds: early +0.15R, buy-stop +0.09R. The differences are within noise. An early buy that
+# did not break out within 10 sessions averaged about -0.6R, one that did about +0.6R.
+EARLY_MIN_ODDS = 0.50          # set to 2 to turn early buys off
+EARLY_MIN_STOP = 0.015         # no early buy if the stop is under 1.5% away (often pinned at a takeover price)
+PUSH_FRESH_BREAKOUTS = False   # False = TREND buys that already closed at a new 60-day high are listed, not pushed
 COIL_REQUIRE_MARKET = True     # (these three settings improved COIL in a 10-year S&P 500 test)
 
 # Exit management (identical in the backtest and in live SELL / RAISE STOP alerts)
@@ -600,6 +611,24 @@ def format_rev(a: dict) -> str:
     )
 
 
+def is_early(a: dict) -> bool:
+    """A breakout-watch setup worth buying before it breaks out."""
+    o = a.get("odds")
+    return bool(a.get("is_coil") and o and o["p_fill"] >= EARLY_MIN_ODDS and a["coil_stop"] < a["close"] < a["trigger"]
+                and (a["close"] - a["coil_stop"]) / a["close"] >= EARLY_MIN_STOP)
+
+
+def format_early(a: dict) -> str:
+    risk = a["close"] - a["coil_stop"]
+    return (f"EARLY BUY {a['symbol']} (has not broken out yet): buy at next open, only below {a['trigger']:.2f} "
+            f"(now {a['close']:.2f}, {a['dist_to_res'] * 100:.1f}% below the 60-day high)\n"
+            f"  stop {a['coil_stop']:.2f} ({risk / a['close'] * 100:.1f}% below the close) | "
+            f"start trailing at {a['close'] + TRAIL_AFTER_R * risk:.2f}\n"
+            f"  odds: breaks out within {bm.BO_WINDOW} sessions {a['odds']['p_fill']:.0%} | "
+            f"or wait: buy-stop at {a['trigger']:.2f}. One or the other, not both"
+            + event_line(a))
+
+
 def format_coil(a: dict) -> str:
     risk_pct = (a["trigger"] - a["coil_stop"]) / a["trigger"] * 100
     o = a.get("odds")
@@ -851,9 +880,13 @@ def setup_json(a: dict, kind: str) -> dict:
                  trail_from=_num(a["arm"]), fresh_breakout=bool(a["broke"]),
                  stop_pct=_num((a["close"] - a["stop"]) / a["close"] * 100, 1))
     else:
+        d["kind"] = "coil"
         d.update(buy_stop=_num(a["trigger"]), stop=_num(a["coil_stop"]), trail_from=_num(a["coil_arm"]),
-                 valid_sessions=COIL_VALID_DAYS,
+                 valid_sessions=COIL_VALID_DAYS, early=kind == "early",
                  stop_pct=_num((a["trigger"] - a["coil_stop"]) / a["trigger"] * 100, 1))
+        if kind == "early":
+            risk = a["close"] - a["coil_stop"]
+            d.update(early_trail_from=_num(a["close"] + TRAIL_AFTER_R * risk), early_stop_pct=_num(risk / a["close"] * 100, 1))
     return d
 
 
@@ -896,6 +929,8 @@ def track_new(track: dict, groups: dict, today: date) -> int:
                        watchlist=a["symbol"] in WATCHLIST, status="waiting")
             if kind == "rev":
                 rec.update(stop=_num(a["rev_stop"], 4), max_entry=_num(a["max_entry"], 4), rule=a["rev_rule"])
+            elif kind == "early":
+                rec.update(stop=_num(a["coil_stop"], 4), max_entry=_num(a["trigger"], 4))
             elif kind == "trend":
                 rec.update(stop=_num(a["stop"], 4), max_entry=_num(a["max_entry"], 4),
                            target=_num(a["close"] + a["rr"] * (a["close"] - a["stop"]), 4))
@@ -929,6 +964,12 @@ def track_replay(rec: dict, df: pd.DataFrame):
                        else "opened below the stop", exit_date=dates[0])
             return
         i0, entry, risk = 0, o[0] * (1 + slip), rec["close"] - rec["stop"]
+    elif rec["kind"] == "early":
+        if not (rec["stop"] < o[0] < rec["max_entry"]):
+            rec.update(status="skipped", reason="opened above the buy limit" if o[0] >= rec["max_entry"]
+                       else "opened below the stop", exit_date=dates[0])
+            return
+        i0, entry, risk = 0, o[0] * (1 + slip), o[0] - rec["stop"]
     elif rec["kind"] == "trend":
         if not (rec["stop"] < o[0] < rec["target"] and o[0] <= rec["max_entry"]):
             rec.update(status="skipped", reason="opened above the buy limit" if o[0] > rec["max_entry"]
@@ -951,7 +992,7 @@ def track_replay(rec: dict, df: pd.DataFrame):
         rec.update(status="skipped", reason="no risk")
         return
     pos = dict(entry=entry, stop=rec["stop"], risk=risk, high=entry, armed=False)
-    plan_entry = entry if rec["kind"] in ("trend", "rev") else rec["trigger"]
+    plan_entry = entry if rec["kind"] in ("trend", "rev", "early") else rec["trigger"]
     target2 = plan_entry + bm.BO_TARGET_R * risk
     rec.update(entry_date=dates[i0], entry=_num(entry, 4), risk=_num(risk, 4))
     hit2, stopped_first = False, False
@@ -1027,6 +1068,7 @@ def track_summary(track: dict) -> dict:
     groups = {
         "TREND buys (pushed)": [r for r in recs if r["kind"] == "trend" and r["group"] == "alert"],
         "TREND, qualified not pushed": [r for r in recs if r["kind"] == "trend" and r["group"] == "extra"],
+        "Early buys, before the breakout": [r for r in recs if r["kind"] == "early"],
         "Breakouts (pushed)": [r for r in recs if r["kind"] == "coil" and r["group"] == "alert"],
         "Breakouts, qualified not pushed": [r for r in recs if r["kind"] == "coil" and r["group"] == "extra"],
         "Breakouts paused by market filter": [r for r in recs if r["kind"] == "coil" and r["group"] == "paused"],
@@ -1045,7 +1087,8 @@ def track_summary(track: dict) -> dict:
         calibration={k: calib(v) for k, v in (("TREND", [r for r in recs if r["kind"] == "trend"]),
                                               ("Breakouts", [r for r in recs if r["kind"] == "coil"]))},
         backtest=dict(trend=dict(win_rate=0.30, avg_r=0.12, pf=1.19), coil=dict(win_rate=0.47, avg_r=0.15, pf=1.31),
-                      rev=dict(win_rate=0.55, avg_r=0.39, pf=2.10)),
+                      rev=dict(win_rate=0.55, avg_r=0.39, pf=2.10),
+                      early=dict(win_rate=0.38, avg_r=0.12, pf=1.20)),
         records=sorted(recs, key=lambda r: (r["signal_date"], r["symbol"]), reverse=True)[:150],
     )
 
@@ -1062,9 +1105,9 @@ def write_latest(**k):
                     avg50=_num(spy["ema50"]) if spy is not None else None,
                     avg200=_num(spy["ema200"]) if spy is not None else None),
         buys=[setup_json(a, "buy") for a in k["buys"]],
-        breakouts=[setup_json(a, "coil") for a in k["coils"]],
+        breakouts=[setup_json(a, "early" if is_early(a) else "coil") for a in k["coils"]],
         more_buys=[setup_json(a, "buy") for a in k["more_buys"]],
-        more_breakouts=[setup_json(a, "coil") for a in k["more_coils"]],
+        more_breakouts=[setup_json(a, "early" if is_early(a) else "coil") for a in k["more_coils"]],
         reversals=[setup_json(a, "rev") for a in k.get("revs", [])],
         more_reversals=[setup_json(a, "rev") for a in k.get("more_revs", [])],
         paused_breakouts=[setup_json(a, "coil") for a in k["paused"]],
@@ -1262,8 +1305,8 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
         o = x.get("odds")
         return (x["symbol"] not in WATCHLIST, o is None, -(o["p_fill"] if o else 0), x["dist_to_res"])
 
-    def coil_rank(x):  # lightly shorted first, then breakout odds
-        return (x["symbol"] not in WATCHLIST, not (x.get("dtc") is not None and x["dtc"] < LOW_DTC),
+    def coil_rank(x):  # early buys first, then lightly shorted, then breakout odds
+        return (x["symbol"] not in WATCHLIST, not is_early(x), not (x.get("dtc") is not None and x["dtc"] < LOW_DTC),
                 *by_breakout_odds(x)[1:])
 
     add_event_data(buys + coils + paused + revs)
@@ -1288,9 +1331,9 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
     def trend_pick(a):
         odds_ok = bool(a.get("odds")) and a["odds"]["p_fill"] >= TREND_MIN_ODDS
         rs_ok = a["rs_pct"] is None or a["rs_pct"] >= TREND_MIN_RS   # unknown outside --universe all
-        return (odds_ok or a["egap"] is not None) and rs_ok
+        return (odds_ok or a["egap"] is not None) and rs_ok and (PUSH_FRESH_BREAKOUTS or not a["broke"])
     low_odds = [a for a in buys if not trend_pick(a)]
-    buys = [a for a in buys if a not in low_odds]
+    buys = [a for a in buys if trend_pick(a)]
     buys.sort(key=lambda x: (x["symbol"] not in WATCHLIST, -(x.get("rs_pct") or 0)))
     more_buys, buys = buys[MAX_BUY_ALERTS:], buys[:MAX_BUY_ALERTS]
     more_coils, coils = coils[MAX_COIL_ALERTS:], coils[:MAX_COIL_ALERTS]
@@ -1301,8 +1344,10 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
     for a in more_buys + low_odds + more_coils + more_revs:
         new_alerts.pop(a["symbol"], None)
     blocks = exits + raises
+    early = [a for a in coils if is_early(a)]
+    blocks += [format_early(a) for a in early]
     blocks += [format_buy(a) for a in buys]
-    blocks += [format_coil(a) for a in coils]
+    blocks += [format_coil(a) for a in coils if a not in early]
     blocks += [format_rev(a) for a in revs]
     if more_revs:
         blocks.append("Also qualified (REVERSAL): " + ", ".join(a["symbol"] for a in more_revs))
@@ -1310,7 +1355,7 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
         blocks.append("Also qualified (BUY): " + ", ".join(a["symbol"] for a in more_buys))
     if low_odds:
         more = f" +{len(low_odds) - 15} more" if len(low_odds) > 15 else ""
-        blocks.append(f"Weaker TREND setups, not recommended (low breakout odds with no recent earnings gap-up, "
+        blocks.append(f"TREND setups not pushed (already broken out, low breakout odds with no recent earnings gap-up, "
                       f"or not in the market's strongest 30% over 6 months; about a third as profitable in "
                       f"testing): " + ", ".join(a["symbol"] for a in low_odds[:15]) + more)
     if more_coils:
@@ -1336,7 +1381,7 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
     if notes:
         extras.append("Notes:\n" + "\n".join(notes[:8]) + (f"\n(+{len(notes) - 8} more)" if len(notes) > 8 else ""))
 
-    title = (f"{len(buys)} buy, {len(coils)} breakout watch, " + (f"{len(revs)} reversal, " if revs else "")
+    title = (f"{len(early)} early buy, {len(buys)} trend buy, {len(coils) - len(early)} breakout watch, " + (f"{len(revs)} reversal, " if revs else "")
              + f"{len(exits) + len(raises)} position alert(s)")
     if blocks:
         footer = ("After a buy: add it to holdings.json to get SELL / RAISE STOP alerts. "
@@ -1353,7 +1398,7 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE):
     try:
         track = load_track()
         logged = track_new(track, {"alert": [(a, "trend") for a in buys] + [(a, "coil") for a in coils]
-                                   + [(a, "rev") for a in revs],
+                                   + [(a, "rev") for a in revs] + [(a, "early") for a in early],
                                    "extra": [(a, "trend") for a in more_buys + low_odds] + [(a, "coil") for a in more_coils]
                                    + [(a, "rev") for a in more_revs],
                                    "paused": [(a, "coil") for a in paused]}, today)

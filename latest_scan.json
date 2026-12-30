@@ -39,7 +39,8 @@
    "stop": 295.5,
    "trail_from": 365.13,
    "valid_sessions": 10,
-   "stop_pct": 10.5
+   "stop_pct": 10.5,
+   "early": false
   },
   {
    "symbol": "QLYS",
@@ -66,7 +67,10 @@
    "stop": 209.49,
    "trail_from": 302.98,
    "valid_sessions": 10,
-   "stop_pct": 18.2
+   "stop_pct": 18.2,
+   "early": true,
+   "early_trail_from": 284.73,
+   "early_stop_pct": 15.2
   },
   {
    "symbol": "NSIT",
@@ -93,7 +97,10 @@
    "stop": 150.31,
    "trail_from": 214.3,
    "valid_sessions": 10,
-   "stop_pct": 17.5
+   "stop_pct": 17.5,
+   "early": true,
+   "early_trail_from": 203.75,
+   "early_stop_pct": 15.1
   },
   {
    "symbol": "AXGN",
@@ -120,7 +127,10 @@
    "stop": 61.85,
    "trail_from": 74.29,
    "valid_sessions": 10,
-   "stop_pct": 9.1
+   "stop_pct": 9.1,
+   "early": true,
+   "early_trail_from": 71.93,
+   "early_stop_pct": 7.5
   },
   {
    "symbol": "VRDN",
@@ -147,7 +157,10 @@
    "stop": 38.35,
    "trail_from": 44.62,
    "valid_sessions": 10,
-   "stop_pct": 7.6
+   "stop_pct": 7.6,
+   "early": true,
+   "early_trail_from": 42.45,
+   "early_stop_pct": 5.1
   },
   {
    "symbol": "BR",
@@ -174,7 +187,10 @@
    "stop": 183.92,
    "trail_from": 216.28,
    "valid_sessions": 10,
-   "stop_pct": 8.1
+   "stop_pct": 8.1,
+   "early": true,
+   "early_trail_from": 212.2,
+   "early_stop_pct": 7.1
   },
   {
    "symbol": "FLR",
@@ -201,7 +217,10 @@
    "stop": 46.29,
    "trail_from": 59.36,
    "valid_sessions": 10,
-   "stop_pct": 12.4
+   "stop_pct": 12.4,
+   "early": true,
+   "early_trail_from": 57.27,
+   "early_stop_pct": 10.6
   },
   {
    "symbol": "TSN",
@@ -228,7 +247,10 @@
    "stop": 61.3,
    "trail_from": 69.24,
    "valid_sessions": 10,
-   "stop_pct": 6.1
+   "stop_pct": 6.1,
+   "early": true,
+   "early_trail_from": 67.8,
+   "early_stop_pct": 5.0
   },
   {
    "symbol": "BRZE",
@@ -255,7 +277,10 @@
    "stop": 46.39,
    "trail_from": 47.32,
    "valid_sessions": 10,
-   "stop_pct": 1.0
+   "stop_pct": 1.0,
+   "early": false,
+   "early_trail_from": 47.01,
+   "early_stop_pct": 0.7
   },
   {
    "symbol": "CR",
@@ -282,7 +307,10 @@
    "stop": 211.32,
    "trail_from": 257.85,
    "valid_sessions": 10,
-   "stop_pct": 9.9
+   "stop_pct": 9.9,
+   "early": true,
+   "early_trail_from": 249.68,
+   "early_stop_pct": 8.3
   }
  ],
  "more_buys": [
@@ -873,7 +901,10 @@
    "stop": 85.68,
    "trail_from": 90.5,
    "valid_sessions": 10,
-   "stop_pct": 2.7
+   "stop_pct": 2.7,
+   "early": true,
+   "early_trail_from": 89.7,
+   "early_stop_pct": 2.3
   },
   {
    "symbol": "IBM",
@@ -900,7 +931,10 @@
    "stop": 258.31,
    "trail_from": 322.95,
    "valid_sessions": 10,
-   "stop_pct": 11.1
+   "stop_pct": 11.1,
+   "early": true,
+   "early_trail_from": 310.71,
+   "early_stop_pct": 9.2
   },
   {
    "symbol": "VMRK",
@@ -927,7 +961,10 @@
    "stop": 64.59,
    "trail_from": 73.12,
    "valid_sessions": 10,
-   "stop_pct": 6.2
+   "stop_pct": 6.2,
+   "early": true,
+   "early_trail_from": 71.57,
+   "early_stop_pct": 5.1
   },
   {
    "symbol": "ECHO",
@@ -954,7 +991,10 @@
    "stop": 91.02,
    "trail_from": 119.25,
    "valid_sessions": 10,
-   "stop_pct": 13.4
+   "stop_pct": 13.4,
+   "early": true,
+   "early_trail_from": 112.52,
+   "early_stop_pct": 10.6
   },
   {
    "symbol": "PTGX",
@@ -981,7 +1021,10 @@
    "stop": 136.69,
    "trail_from": 173.85,
    "valid_sessions": 10,
-   "stop_pct": 12.0
+   "stop_pct": 12.0,
+   "early": true,
+   "early_trail_from": 163.73,
+   "early_stop_pct": 9.0
   },
   {
    "symbol": "VNO",
@@ -1008,7 +1051,10 @@
    "stop": 34.92,
    "trail_from": 40.97,
    "valid_sessions": 10,
-   "stop_pct": 8.0
+   "stop_pct": 8.0,
+   "early": true,
+   "early_trail_from": 39.54,
+   "early_stop_pct": 6.2
   },
   {
    "symbol": "TKO",
@@ -1035,7 +1081,10 @@
    "stop": 207.31,
    "trail_from": 248.43,
    "valid_sessions": 10,
-   "stop_pct": 9.0
+   "stop_pct": 9.0,
+   "early": true,
+   "early_trail_from": 237.03,
+   "early_stop_pct": 6.7
   },
   {
    "symbol": "MSGK",
@@ -1062,7 +1111,10 @@
    "stop": 310.18,
    "trail_from": 372.38,
    "valid_sessions": 10,
-   "stop_pct": 9.1
+   "stop_pct": 9.1,
+   "early": true,
+   "early_trail_from": 357.38,
+   "early_stop_pct": 7.1
   },
   {
    "symbol": "WMG",
@@ -1089,7 +1141,10 @@
    "stop": 31.95,
    "trail_from": 37.37,
    "valid_sessions": 10,
-   "stop_pct": 7.8
+   "stop_pct": 7.8,
+   "early": true,
+   "early_trail_from": 35.69,
+   "early_stop_pct": 5.5
   },
   {
    "symbol": "KNSL",
@@ -1116,7 +1171,10 @@
    "stop": 377.88,
    "trail_from": 460.96,
    "valid_sessions": 10,
-   "stop_pct": 9.9
+   "stop_pct": 9.9,
+   "early": true,
+   "early_trail_from": 440.08,
+   "early_stop_pct": 7.6
   },
   {
    "symbol": "CBOE",
@@ -1143,7 +1201,10 @@
    "stop": 355.37,
    "trail_from": 428.15,
    "valid_sessions": 10,
-   "stop_pct": 9.3
+   "stop_pct": 9.3,
+   "early": true,
+   "early_trail_from": 404.37,
+   "early_stop_pct": 6.4
   },
   {
    "symbol": "FSS",
@@ -1170,7 +1231,10 @@
    "stop": 113.25,
    "trail_from": 139.08,
    "valid_sessions": 10,
-   "stop_pct": 10.2
+   "stop_pct": 10.2,
+   "early": true,
+   "early_trail_from": 131.57,
+   "early_stop_pct": 7.5
   },
   {
    "symbol": "DLTR",
@@ -1197,7 +1261,10 @@
    "stop": 137.97,
    "trail_from": 176.33,
    "valid_sessions": 10,
-   "stop_pct": 12.2
+   "stop_pct": 12.2,
+   "early": true,
+   "early_trail_from": 164.31,
+   "early_stop_pct": 8.7
   },
   {
    "symbol": "EXPD",
@@ -1224,7 +1291,10 @@
    "stop": 191.1,
    "trail_from": 228.08,
    "valid_sessions": 10,
-   "stop_pct": 8.8
+   "stop_pct": 8.8,
+   "early": true,
+   "early_trail_from": 217.94,
+   "early_stop_pct": 6.6
   },
   {
    "symbol": "PEN",
@@ -1251,7 +1321,10 @@
    "stop": 323.07,
    "trail_from": 332.37,
    "valid_sessions": 10,
-   "stop_pct": 1.4
+   "stop_pct": 1.4,
+   "early": false,
+   "early_trail_from": 326.85,
+   "early_stop_pct": 0.6
   },
   {
    "symbol": "BAH",
@@ -1278,7 +1351,10 @@
    "stop": 98.21,
    "trail_from": 127.2,
    "valid_sessions": 10,
-   "stop_pct": 12.9
+   "stop_pct": 12.9,
+   "early": true,
+   "early_trail_from": 119.07,
+   "early_stop_pct": 9.6
   },
   {
    "symbol": "LOAR",
@@ -1305,7 +1381,10 @@
    "stop": 73.46,
    "trail_from": 90.49,
    "valid_sessions": 10,
-   "stop_pct": 10.4
+   "stop_pct": 10.4,
+   "early": true,
+   "early_trail_from": 84.06,
+   "early_stop_pct": 6.7
   },
   {
    "symbol": "OGS",
@@ -1332,7 +1411,10 @@
    "stop": 80.29,
    "trail_from": 93.58,
    "valid_sessions": 10,
-   "stop_pct": 7.6
+   "stop_pct": 7.6,
+   "early": true,
+   "early_trail_from": 89.77,
+   "early_stop_pct": 5.6
   },
   {
    "symbol": "CTRE",
@@ -1359,7 +1441,10 @@
    "stop": 37.54,
    "trail_from": 42.9,
    "valid_sessions": 10,
-   "stop_pct": 6.7
+   "stop_pct": 6.7,
+   "early": true,
+   "early_trail_from": 40.94,
+   "early_stop_pct": 4.3
   },
   {
    "symbol": "PG",
@@ -1386,7 +1471,10 @@
    "stop": 168.5,
    "trail_from": 188.34,
    "valid_sessions": 10,
-   "stop_pct": 5.6
+   "stop_pct": 5.6,
+   "early": true,
+   "early_trail_from": 182.12,
+   "early_stop_pct": 3.9
   },
   {
    "symbol": "TXNM",
@@ -1413,7 +1501,10 @@
    "stop": 58.8,
    "trail_from": 60.5,
    "valid_sessions": 10,
-   "stop_pct": 1.4
+   "stop_pct": 1.4,
+   "early": false,
+   "early_trail_from": 59.56,
+   "early_stop_pct": 0.6
   },
   {
    "symbol": "AMGN",
@@ -1440,7 +1531,10 @@
    "stop": 454.6,
    "trail_from": 523.44,
    "valid_sessions": 10,
-   "stop_pct": 7.0
+   "stop_pct": 7.0,
+   "early": true,
+   "early_trail_from": 498.58,
+   "early_stop_pct": 4.6
   },
   {
    "symbol": "KRYS",
@@ -1467,7 +1561,10 @@
    "stop": 331.4,
    "trail_from": 403.08,
    "valid_sessions": 10,
-   "stop_pct": 9.8
+   "stop_pct": 9.8,
+   "early": true,
+   "early_trail_from": 374.3,
+   "early_stop_pct": 6.1
   },
   {
    "symbol": "WM",
@@ -1494,7 +1591,10 @@
    "stop": 229.07,
    "trail_from": 269.32,
    "valid_sessions": 10,
-   "stop_pct": 8.1
+   "stop_pct": 8.1,
+   "early": true,
+   "early_trail_from": 257.77,
+   "early_stop_pct": 5.9
   },
   {
    "symbol": "PFGC",
@@ -1521,7 +1621,10 @@
    "stop": 108.31,
    "trail_from": 122.26,
    "valid_sessions": 10,
-   "stop_pct": 6.0
+   "stop_pct": 6.0,
+   "early": true,
+   "early_trail_from": 116.07,
+   "early_stop_pct": 3.5
   },
   {
    "symbol": "IBN",
@@ -1548,7 +1651,10 @@
    "stop": 35.6,
    "trail_from": 40.76,
    "valid_sessions": 10,
-   "stop_pct": 6.8
+   "stop_pct": 6.8,
+   "early": true,
+   "early_trail_from": 38.76,
+   "early_stop_pct": 4.2
   },
   {
    "symbol": "AJG",
@@ -1575,7 +1681,10 @@
    "stop": 265.36,
    "trail_from": 329.68,
    "valid_sessions": 10,
-   "stop_pct": 10.8
+   "stop_pct": 10.8,
+   "early": true,
+   "early_trail_from": 311.36,
+   "early_stop_pct": 8.0
   },
   {
    "symbol": "OHI",
@@ -1602,7 +1711,10 @@
    "stop": 46.8,
    "trail_from": 52.3,
    "valid_sessions": 10,
-   "stop_pct": 5.6
+   "stop_pct": 5.6,
+   "early": true,
+   "early_trail_from": 49.76,
+   "early_stop_pct": 3.1
   },
   {
    "symbol": "GRMN",
@@ -1629,7 +1741,8 @@
    "stop": 263.48,
    "trail_from": 330.45,
    "valid_sessions": 10,
-   "stop_pct": 11.3
+   "stop_pct": 11.3,
+   "early": false
   },
   {
    "symbol": "HTHT",
@@ -1656,7 +1769,8 @@
    "stop": 50.21,
    "trail_from": 61.47,
    "valid_sessions": 10,
-   "stop_pct": 10.1
+   "stop_pct": 10.1,
+   "early": false
   },
   {
    "symbol": "CCK",
@@ -1683,7 +1797,8 @@
    "stop": 115.12,
    "trail_from": 137.86,
    "valid_sessions": 10,
-   "stop_pct": 9.0
+   "stop_pct": 9.0,
+   "early": false
   },
   {
    "symbol": "EW",
@@ -1710,7 +1825,8 @@
    "stop": 103.03,
    "trail_from": 115.07,
    "valid_sessions": 10,
-   "stop_pct": 5.5
+   "stop_pct": 5.5,
+   "early": false
   },
   {
    "symbol": "VLTO",
@@ -1737,7 +1853,8 @@
    "stop": 111.83,
    "trail_from": 132.41,
    "valid_sessions": 10,
-   "stop_pct": 8.4
+   "stop_pct": 8.4,
+   "early": false
   },
   {
    "symbol": "YUM",
@@ -1764,7 +1881,8 @@
    "stop": 160.47,
    "trail_from": 183.18,
    "valid_sessions": 10,
-   "stop_pct": 6.6
+   "stop_pct": 6.6,
+   "early": false
   },
   {
    "symbol": "ES",
@@ -1791,7 +1909,8 @@
    "stop": 66.96,
    "trail_from": 78.29,
    "valid_sessions": 10,
-   "stop_pct": 7.8
+   "stop_pct": 7.8,
+   "early": false
   },
   {
    "symbol": "HDB",
@@ -1818,7 +1937,8 @@
    "stop": 27.21,
    "trail_from": 30.93,
    "valid_sessions": 10,
-   "stop_pct": 6.4
+   "stop_pct": 6.4,
+   "early": false
   },
   {
    "symbol": "KIM",
@@ -1845,7 +1965,8 @@
    "stop": 23.9,
    "trail_from": 28.31,
    "valid_sessions": 10,
-   "stop_pct": 8.5
+   "stop_pct": 8.5,
+   "early": false
   },
   {
    "symbol": "AEP",
@@ -1872,7 +1993,8 @@
    "stop": 119.6,
    "trail_from": 143.76,
    "valid_sessions": 10,
-   "stop_pct": 9.2
+   "stop_pct": 9.2,
+   "early": false
   },
   {
    "symbol": "ED",
@@ -1899,7 +2021,8 @@
    "stop": 112.07,
    "trail_from": 133.46,
    "valid_sessions": 10,
-   "stop_pct": 8.7
+   "stop_pct": 8.7,
+   "early": false
   },
   {
    "symbol": "HONA",
@@ -1926,7 +2049,8 @@
    "stop": 157.7,
    "trail_from": 196.74,
    "valid_sessions": 10,
-   "stop_pct": 11.0
+   "stop_pct": 11.0,
+   "early": false
   },
   {
    "symbol": "MAIR",
@@ -1953,7 +2077,8 @@
    "stop": 24.22,
    "trail_from": 31.32,
    "valid_sessions": 10,
-   "stop_pct": 12.8
+   "stop_pct": 12.8,
+   "early": false
   },
   {
    "symbol": "ARXS",
@@ -1980,7 +2105,8 @@
    "stop": 51.45,
    "trail_from": 64.87,
    "valid_sessions": 10,
-   "stop_pct": 11.5
+   "stop_pct": 11.5,
+   "early": false
   }
  ],
  "reversals": [],
