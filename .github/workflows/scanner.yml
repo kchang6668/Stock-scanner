@@ -28,6 +28,10 @@ on:
         description: "Test earnings gap-ups, insider buying, relative strength and 52-week-high filters (research/edge_research.py)"
         type: boolean
         default: false
+      research_early:
+        description: "Test buying before the breakout vs the buy-stop (research/early_entry_research.py)"
+        type: boolean
+        default: false
       universe:
         description: "Universe to use (all, watchlist, nasdaq100, sp500)"
         type: string
@@ -65,6 +69,8 @@ jobs:
           UNIVERSE="${{ github.event.inputs.universe || 'all' }}"
           if [ "${{ github.event.inputs.train }}" = "true" ] || [ "${{ github.event.schedule }}" = "40 22 1 * *" ]; then
             python signal_scanner.py --train --universe all
+          elif [ "${{ github.event.inputs.research_early }}" = "true" ]; then
+            python research/early_entry_research.py
           elif [ "${{ github.event.inputs.research_edges }}" = "true" ]; then
             python research/edge_research.py
           elif [ "${{ github.event.inputs.research_filters }}" = "true" ]; then
@@ -80,7 +86,7 @@ jobs:
       # Without this, state.json is thrown away with the runner, so the 10-day alert
       # cooldown and the "RAISE STOP" memory never work and you get the same alerts daily.
       - name: Save alert state / model
-        if: github.event.inputs.backtest != 'true' && github.event.inputs.research != 'true' && github.event.inputs.research_filters != 'true' && github.event.inputs.research_edges != 'true'
+        if: github.event.inputs.backtest != 'true' && github.event.inputs.research != 'true' && github.event.inputs.research_filters != 'true' && github.event.inputs.research_edges != 'true' && github.event.inputs.research_early != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
