@@ -86,7 +86,7 @@ jobs:
           elif [ "${{ github.event.inputs.research_rev }}" = "true" ]; then
             python research/early_reversal_research.py
           elif [ "${{ github.event.inputs.research_low }}" = "true" ]; then
-            python research/dip_live_check.py
+            python research/reversal_winrate_research.py
           elif [ "${{ github.event.inputs.research_early }}" = "true" ]; then
             python research/early_entry_research.py
           elif [ "${{ github.event.inputs.research_edges }}" = "true" ]; then
