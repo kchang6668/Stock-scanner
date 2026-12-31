@@ -36,6 +36,14 @@ on:
         description: "Test buying pullbacks and selling the bounce (research/buy_low_research.py)"
         type: boolean
         default: false
+      research_rev:
+        description: "Test buying reversals during market hours (research/early_reversal_research.py)"
+        type: boolean
+        default: false
+      refresh_reversals:
+        description: "Rebuild tomorrow's reversal watch only (no phone alert)"
+        type: boolean
+        default: false
       universe:
         description: "Universe to use (all, watchlist, nasdaq100, sp500)"
         type: string
@@ -73,8 +81,12 @@ jobs:
           UNIVERSE="${{ github.event.inputs.universe || 'all' }}"
           if [ "${{ github.event.inputs.train }}" = "true" ] || [ "${{ github.event.schedule }}" = "40 22 1 * *" ]; then
             python signal_scanner.py --train --universe all
-          elif [ "${{ github.event.inputs.research_low }}" = "true" ]; then
+          elif [ "${{ github.event.inputs.refresh_reversals }}" = "true" ]; then
+            python signal_scanner.py --refresh-reversals --universe "$UNIVERSE"
+          elif [ "${{ github.event.inputs.research_rev }}" = "true" ]; then
             python research/early_reversal_research.py
+          elif [ "${{ github.event.inputs.research_low }}" = "true" ]; then
+            python research/reversal_replay.py && python signal_scanner.py --refresh-reversals --universe all
           elif [ "${{ github.event.inputs.research_early }}" = "true" ]; then
             python research/early_entry_research.py
           elif [ "${{ github.event.inputs.research_edges }}" = "true" ]; then
@@ -92,7 +104,7 @@ jobs:
       # Without this, state.json is thrown away with the runner, so the 10-day alert
       # cooldown and the "RAISE STOP" memory never work and you get the same alerts daily.
       - name: Save alert state / model
-        if: github.event.inputs.backtest != 'true' && github.event.inputs.research != 'true' && github.event.inputs.research_filters != 'true' && github.event.inputs.research_edges != 'true' && github.event.inputs.research_early != 'true' && github.event.inputs.research_low != 'true'
+        if: github.event.inputs.backtest != 'true' && github.event.inputs.research != 'true' && github.event.inputs.research_filters != 'true' && github.event.inputs.research_edges != 'true' && github.event.inputs.research_early != 'true' && github.event.inputs.research_low != 'true' && github.event.inputs.research_rev != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
