@@ -149,8 +149,8 @@
       "kind": "coil"
     },
     "CVNA": {
-      "date": "2026-12-24",
-      "kind": "coil"
+      "date": "2026-12-30",
+      "kind": "dip"
     },
     "CW": {
       "date": "2026-12-20",
@@ -360,6 +360,10 @@
       "date": "2026-12-16",
       "kind": "rev"
     },
+    "KMX": {
+      "date": "2026-12-30",
+      "kind": "dip"
+    },
     "KNTK": {
       "date": "2026-12-24",
       "kind": "coil"
@@ -408,13 +412,17 @@
       "date": "2026-12-24",
       "kind": "coil"
     },
+    "MBX": {
+      "date": "2026-12-30",
+      "kind": "dip"
+    },
     "MCHP": {
       "date": "2026-12-22",
       "kind": "rev"
     },
     "MHK": {
-      "date": "2026-12-14",
-      "kind": "trend"
+      "date": "2026-12-30",
+      "kind": "dip"
     },
     "MIDD": {
       "date": "2026-12-14",
@@ -636,9 +644,21 @@
       "date": "2026-12-18",
       "kind": "rev"
     },
+    "SYRE": {
+      "date": "2026-12-30",
+      "kind": "dip"
+    },
+    "TARS": {
+      "date": "2026-12-30",
+      "kind": "dip"
+    },
     "TENB": {
       "date": "2026-12-24",
       "kind": "coil"
+    },
+    "TGTX": {
+      "date": "2026-12-30",
+      "kind": "dip"
     },
     "TIGO": {
       "date": "2026-12-23",
@@ -683,6 +703,10 @@
     "VAC": {
       "date": "2026-12-28",
       "kind": "coil"
+    },
+    "VCTR": {
+      "date": "2026-12-30",
+      "kind": "dip"
     },
     "VCYT": {
       "date": "2026-12-15",
@@ -745,8 +769,8 @@
       "kind": "coil"
     },
     "XMTR": {
-      "date": "2026-12-16",
-      "kind": "rev"
+      "date": "2026-12-30",
+      "kind": "dip"
     },
     "XNCR": {
       "date": "2026-12-14",
