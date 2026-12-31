@@ -1377,8 +1377,12 @@ def refresh_rev_watch(universe_mode: str):
     """Rebuild only tomorrow's reversal watch inside latest_scan.json. No push."""
     today, state, (holdings, _) = datetime.now(ZoneInfo("America/New_York")).date(), load_state(), load_holdings()
     spy = add_indicators(fetch(COIL_MARKET_SYMBOL))
-    cands = []
-    if not bool(coil_market_ok_series(spy).iloc[-1]):
+    cands, latest = [], load_latest()
+    # Yahoo sometimes drops the newest day for a while: then keep the existing list and only re-mark it
+    stale = str(spy.index[-1].date()) < (latest.get("data_date") or "")
+    if stale:
+        print(f"Yahoo only has prices up to {spy.index[-1].date()}; keeping the list from {latest['data_date']}")
+    elif not bool(coil_market_ok_series(spy).iloc[-1]):
         latest_dips = {x["symbol"] for x in load_latest().get("dips", [])}
         for sym, raw in load_data(get_universe(universe_mode)).items():
             if len(raw) < MIN_BARS or sym in holdings or sym in latest_dips or recently_alerted(state, sym, today):
@@ -1393,12 +1397,18 @@ def refresh_rev_watch(universe_mode: str):
         live = []
         for a in near + more:
             a["low_odds"] = True
-    latest = load_latest()
     for x in latest.get("reversals", []) + latest.get("more_reversals", []):
         x["low_odds"] = not on and not x["rule"].startswith("pullback")
     latest.setdefault("market", {}).update(reversals_allowed=on, spy_range=_num(spy_range(spy.iloc[-1]), 4),
                                            reversal_min_range=REV_MIN_SPY_RANGE)
     print(f"SPY daily range {spy_range(spy.iloc[-1]):.2%} (needs {REV_MIN_SPY_RANGE:.2%}): reversals {'ON' if on else 'OFF'}")
+    if stale:
+        for x in latest.get("reversal_watch", []) + latest.get("more_reversal_watch", []):
+            x["low_odds"] = not on
+        if not on:
+            latest["reversal_live"] = []
+        LATEST_FILE.write_text(json.dumps(latest, indent=1, default=str))
+        return
     latest.update(data_date=str(spy.index[-1].date()), reversal_live=live,
                   reversal_watch=[setup_json(a, "revwatch") for a in near],
                   more_reversal_watch=[setup_json(a, "revwatch") for a in more])
