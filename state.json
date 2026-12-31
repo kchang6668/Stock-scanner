@@ -20,6 +20,10 @@
       "date": "2026-12-17",
       "kind": "rev"
     },
+    "AHR": {
+      "date": "2026-12-31",
+      "kind": "trend"
+    },
     "AJG": {
       "date": "2026-12-15",
       "kind": "trend"
@@ -755,6 +759,10 @@
     "WAT": {
       "date": "2026-12-23",
       "kind": "coil"
+    },
+    "WELL": {
+      "date": "2026-12-31",
+      "kind": "trend"
     },
     "WST": {
       "date": "2026-12-20",
