@@ -160,6 +160,13 @@ REV_WATCH_ATR = 0.5            # evening list: trigger within this many ATR of t
 REV_LIVE_ATR = 1.0             # checked during market hours: trigger within this many ATR
 MAX_REV_WATCH = 10
 MAX_REV_HITS = 15              # market-hours alerts per day
+# Market gate for every "higher low + new 10-day high" reversal: SPY's average daily range (ATR / price).
+# research/reversal_winrate_research.py + reversal_close_gate.py (before the last 3 years | last 3 years):
+#   buy-stop, range < 1.75%:  win 35%, -0.09R | win 30%, -0.15R     >= 1.75%: win 60%, +0.28R | win 73%, +0.67R
+#   next open, range < 1.75%: win 35%, -0.14R | win 29%, -0.13R     >= 1.75%: win 59%, +0.24R | win 75%, +0.75R
+# The big winners are mostly three rebounds (Dec 2018, spring 2020, Apr 2025). The 20-day reclaim rule stayed
+# positive below the gate (+0.16R | +0.37R), so it is not gated. Below the gate: shown in the app, not pushed.
+REV_MIN_SPY_RANGE = 0.0175     # set to 0 to push reversals in every weak market again
 REV_LIVE_HOURS = ((9, 45), (15, 50))   # New York time; leaves a few minutes to place the order before the close
 
 # Earnings / short interest (research/extra_data_research.py, whole market, real exits, 2016-2026):
@@ -962,6 +969,8 @@ def setup_json(a: dict, kind: str) -> dict:
         earnings_since=e.get("since"), earnings_surprise_pct=_num(e.get("surprise"), 1),
         young=bool(a.get("young")), bars=a.get("bars"),
     )
+    if a.get("low_odds"):
+        d["low_odds"] = True
     if kind == "dip":
         d.update(entry_limit=_num(a["dip_limit"]), sell_limit=_num(a["dip_sell"]), stop=_num(a["dip_stop"]),
                  stop_pct=_num((1 - a["dip_stop"] / a["dip_limit"]) * 100, 1),
@@ -1211,7 +1220,8 @@ def track_summary(track: dict) -> dict:
         "Breakouts (pushed)": [r for r in recs if r["kind"] == "coil" and r["group"] == "alert"],
         "Breakouts, qualified not pushed": [r for r in recs if r["kind"] == "coil" and r["group"] == "extra"],
         "Breakouts paused by market filter": [r for r in recs if r["kind"] == "coil" and r["group"] == "paused"],
-        "Reversal watch, buy-stop during market hours": [r for r in recs if r["kind"] == "revwatch"],
+        "Reversal watch, buy-stop during market hours": [r for r in recs if r["kind"] == "revwatch" and r["group"] == "alert"],
+        "Reversal watch, calm market (not sent)": [r for r in recs if r["kind"] == "revwatch" and r["group"] != "alert"],
         "Reversals (pushed)": [r for r in recs if r["kind"] == "rev" and r["group"] == "alert"],
         "Reversals, qualified not pushed": [r for r in recs if r["kind"] == "rev" and r["group"] == "extra"],
     }
@@ -1227,7 +1237,8 @@ def track_summary(track: dict) -> dict:
         calibration={k: calib(v) for k, v in (("TREND", [r for r in recs if r["kind"] == "trend"]),
                                               ("Breakouts", [r for r in recs if r["kind"] == "coil"]))},
         backtest=dict(trend=dict(win_rate=0.30, avg_r=0.12, pf=1.19), coil=dict(win_rate=0.47, avg_r=0.15, pf=1.31),
-                      rev=dict(win_rate=0.55, avg_r=0.39, pf=2.10), revwatch=dict(win_rate=0.53, avg_r=0.28, pf=1.68),
+                      rev=dict(win_rate=0.55, avg_r=0.39, pf=2.10), revwatch=dict(win_rate=0.73, avg_r=0.67, pf=4.12),
+                      revwatch_calm=dict(win_rate=0.30, avg_r=-0.15, pf=0.76),
                       dip=dict(win_rate=0.72, avg_r=0.08, pf=1.46), early=dict(win_rate=0.38, avg_r=0.12, pf=1.20)),
         records=sorted(recs, key=lambda r: (r["signal_date"], r["symbol"]), reverse=True)[:150],
     )
@@ -1240,7 +1251,8 @@ def write_latest(**k):
         generated_at=datetime.now(ZoneInfo("UTC")).isoformat(timespec="seconds"),
         data_date=k["data_date"], universe=k["universe"], scanned=k["scanned"],
         pushed=k["pushed"],
-        market=dict(symbol=COIL_MARKET_SYMBOL, breakouts_allowed=k["coil_mkt_ok"], buys_allowed=k["mkt_ok"],
+        market=dict(reversals_allowed=k.get("rev_on"), spy_range=_num(spy_range(spy), 4), reversal_min_range=REV_MIN_SPY_RANGE,
+                    symbol=COIL_MARKET_SYMBOL, breakouts_allowed=k["coil_mkt_ok"], buys_allowed=k["mkt_ok"],
                     close=_num(spy["close"]) if spy is not None else None,
                     avg50=_num(spy["ema50"]) if spy is not None else None,
                     avg200=_num(spy["ema200"]) if spy is not None else None),
@@ -1276,6 +1288,16 @@ def pick_rev_watch(cands: list[dict]) -> tuple[list[dict], list[dict], list[dict
     live = [dict(symbol=a["symbol"], close=_num(a["close"], 4), trigger=_num(a["revw_trigger"], 4), atr=_num(a["atr"], 4),
                  low9=_num(a["revw_low9"], 4), prior_low=_num(a["revw_prior_low"], 4), hi59=_num(a["revw_hi59"], 4)) for a in c]
     return near[:MAX_REV_WATCH], near[MAX_REV_WATCH:], live
+
+
+def spy_range(spy_last) -> float | None:
+    """SPY's average daily range as a share of its price; None without data."""
+    return float(spy_last["atr"] / spy_last["close"]) if spy_last is not None else None
+
+
+def reversals_on(spy_last) -> bool:
+    r = spy_range(spy_last)
+    return r is not None and r >= REV_MIN_SPY_RANGE
 
 
 def load_latest() -> dict:
@@ -1366,7 +1388,17 @@ def refresh_rev_watch(universe_mode: str):
                 cands.append(a)
     near, more, live = pick_rev_watch(cands)
     add_event_data(near + more)
+    on = reversals_on(spy.iloc[-1])
+    if not on:
+        live = []
+        for a in near + more:
+            a["low_odds"] = True
     latest = load_latest()
+    for x in latest.get("reversals", []) + latest.get("more_reversals", []):
+        x["low_odds"] = not on and not x["rule"].startswith("pullback")
+    latest.setdefault("market", {}).update(reversals_allowed=on, spy_range=_num(spy_range(spy.iloc[-1]), 4),
+                                           reversal_min_range=REV_MIN_SPY_RANGE)
+    print(f"SPY daily range {spy_range(spy.iloc[-1]):.2%} (needs {REV_MIN_SPY_RANGE:.2%}): reversals {'ON' if on else 'OFF'}")
     latest.update(data_date=str(spy.index[-1].date()), reversal_live=live,
                   reversal_watch=[setup_json(a, "revwatch") for a in near],
                   more_reversal_watch=[setup_json(a, "revwatch") for a in more])
@@ -1450,6 +1482,7 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE, preview: bool = False):
         coil_mkt_ok = True
     else:
         coil_mkt_ok = bool(coil_market_ok_series(spy_df).iloc[-1])
+    rev_on = spy_df is not None and not spy_df.empty and reversals_on(spy_df.iloc[-1])
     if model is None:
         notes.append("No breakout_model.json yet, so alerts show no odds (run the workflow with train)")
     if not coil_mkt_ok:
@@ -1457,7 +1490,10 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE, preview: bool = False):
         notes.append(f"Market filter: {COIL_MARKET_SYMBOL} {m['close']:.2f}, 50-day avg {m['ema50']:.2f}, "
                      f"200-day avg {m['ema200']:.2f}. Breakout-watch alerts need price > 50-day > 200-day, "
                      f"so they are paused; the best setups are listed in this alert for information. "
-                     f"REVERSAL alerts (stocks turning up from a pullback) are active instead.")
+                     + (f"REVERSAL alerts (stocks turning up from a pullback) are active instead." if rev_on else
+                        f"REVERSAL alerts are off too, because {COIL_MARKET_SYMBOL}'s average daily range is "
+                        f"{m['atr'] / m['close']:.2%} and they lost money in testing below {REV_MIN_SPY_RANGE:.2%} (only the rarer "
+                        f"20-day reclaim is still sent)."))
     if MARKET_SYMBOL and REQUIRE_MARKET_UPTREND and not mkt_ok:
         notes.append(f"Market filter: {MARKET_SYMBOL} below 200 EMA (buys suppressed)")
 
@@ -1473,7 +1509,7 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE, preview: bool = False):
 
     last_watch = {}
     if prev_date and spy_date and prev_date < spy_date:
-        last_watch = {x["symbol"]: x["buy_stop"] for x in load_latest().get("reversal_watch", [])}
+        last_watch = {x["symbol"]: x["buy_stop"] for x in load_latest().get("reversal_watch", []) if not x.get("low_odds")}
 
     symbols = list(dict.fromkeys(get_universe(universe_mode) + WATCHLIST + list(holdings)))
     data = load_data(symbols)
@@ -1592,8 +1628,17 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE, preview: bool = False):
     recent = [x for x in recent if x not in dip_syms]
     for x in dip_syms:
         new_alerts[x] = {"kind": "dip", "date": today.isoformat()}
+    calm_revs = [] if rev_on else [a for a in revs if not a["rev_rule"].startswith("pullback")]
+    calm = {a["symbol"] for a in calm_revs}
+    revs = [a for a in revs if a["symbol"] not in calm]
+    for x in calm:
+        new_alerts.pop(x, None)
     revw, more_revw, rev_live = pick_rev_watch([a for a in revw if a["symbol"] not in dip_syms | set(new_alerts)])
-    add_event_data(buys + coils + paused + revs + dips + more_dips + revw + more_revw)
+    if not rev_on:
+        rev_live = []       # also turns the market-hours check off
+        for a in calm_revs + revw + more_revw:
+            a["low_odds"] = True
+    add_event_data(buys + coils + paused + revs + calm_revs + dips + more_dips + revw + more_revw)
     skipped_earn = []
     for a in list(buys):
         why = earnings_block(a)
@@ -1634,12 +1679,12 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE, preview: bool = False):
     blocks += [format_early(a) for a in early]
     blocks += [format_buy(a) for a in buys]
     blocks += [format_coil(a) for a in coils if a not in early]
-    if revw:
+    if revw and rev_on:
         blocks.append("REVERSAL WATCH for the next session. Each needs a stop-limit BUY order, good for the day, so it only "
                       "fills while the market is open and only if the price gets there. You'll also get an alert during "
                       "market hours when one crosses.")
-    blocks += [format_revwatch(a) for a in revw]
-    if more_revw:
+        blocks += [format_revwatch(a) for a in revw]
+    if more_revw and rev_on:
         blocks.append("Also close to a reversal: " + ", ".join(a["symbol"] for a in more_revw))
     blocks += [format_rev(a) for a in revs]
     if more_revs:
@@ -1674,7 +1719,7 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE, preview: bool = False):
     if notes:
         extras.append("Notes:\n" + "\n".join(notes[:8]) + (f"\n(+{len(notes) - 8} more)" if len(notes) > 8 else ""))
 
-    title = (f"{len(dips)} dip buy, {len(early)} early buy, {len(buys)} trend buy, {len(coils) - len(early)} breakout watch, " + (f"{len(revw)} reversal watch, " if revw else "") + (f"{len(revs)} reversal, " if revs else "")
+    title = (f"{len(dips)} dip buy, {len(early)} early buy, {len(buys)} trend buy, {len(coils) - len(early)} breakout watch, " + (f"{len(revw)} reversal watch, " if revw and rev_on else "") + (f"{len(revs)} reversal, " if revs else "")
              + f"{len(exits) + len(raises)} position alert(s)")
     if blocks:
         footer = ("After a buy: add it to holdings.json to get SELL / RAISE STOP alerts. "
@@ -1693,10 +1738,10 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE, preview: bool = False):
         notes += track_update(track, data)   # first, so finished one-day orders don't block new ones
         logged = track_new(track, {"alert": [(a, "trend") for a in buys] + [(a, "coil") for a in coils]
                                    + [(a, "rev") for a in revs] + [(a, "early") for a in early]
-                                   + [(a, "dip") for a in dips] + [(a, "revwatch") for a in revw],
+                                   + [(a, "dip") for a in dips] + [(a, "revwatch") for a in revw if rev_on],
                                    "extra": [(a, "trend") for a in more_buys + low_odds] + [(a, "coil") for a in more_coils] + [(a, "dip") for a in more_dips]
-                                   + [(a, "rev") for a in more_revs],
-                                   "paused": [(a, "coil") for a in paused]}, today)
+                                   + [(a, "rev") for a in more_revs + calm_revs],
+                                   "paused": [(a, "coil") for a in paused] + [(a, "revwatch") for a in revw if not rev_on]}, today)
         if not preview:
             save_track(track)
         track_summary_ = track_summary(track)
@@ -1709,7 +1754,7 @@ def scan(universe_mode: str = DEFAULT_UNIVERSE, preview: bool = False):
                      positions=positions,
                      universe=universe_mode, scanned=len(symbols), pushed=bool(ok),
                      coil_mkt_ok=coil_mkt_ok, mkt_ok=mkt_ok, buys=buys, coils=coils, more_buys=more_buys + low_odds,
-                     revs=revs, more_revs=more_revs, dips=dips, more_dips=more_dips,
+                     revs=revs, more_revs=more_revs + calm_revs, rev_on=rev_on, dips=dips, more_dips=more_dips,
                      revw=revw, more_revw=more_revw, rev_live=rev_live, rev_hits=rev_hits,
                      more_coils=more_coils, paused=paused, exits=exits, raises=raises,
                      skipped_earn=skipped_earn, recent=recent, notes=notes)

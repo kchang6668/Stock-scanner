@@ -233,7 +233,9 @@ function marketBanner() {
   return el("div", { class: "banner bad" }, el("b", {}, "Market filter: breakouts PAUSED"),
     lv, el("div", { class: "small", style: "margin-top:4px" },
       "Breakout alerts need price above the 50-day, and the 50-day above the 200-day. Paused setups are listed for information. "
-      + "REVERSAL alerts (stocks turning up from a pullback) are active instead, on the Buys tab."));
+      + (m.reversals_allowed === false
+        ? `Reversal alerts are off too: the market is too calm (SPY daily range ${fmt(m.spy_range * 100)}%, needs ${fmt(m.reversal_min_range * 100)}%). They lost money in testing in markets like this.`
+        : "REVERSAL alerts (stocks turning up from a pullback) are active instead, on the Buys tab.")));
 }
 
 function oddsCell(label, v, cls = "") {
@@ -251,7 +253,8 @@ function tags(s) {
   if (s.days_to_cover != null && s.days_to_cover >= 5) t.push(el("span", { class: "tag a" }, "heavily shorted"));
   if (s.earnings_in_sessions != null && s.earnings_in_sessions <= 12) t.push(el("span", { class: "tag r" }, "earnings soon"));
   if (s.young) t.push(el("span", { class: "tag a" }, "new listing"));
-  if (s.kind === "revwatch") t.push(el("span", { class: "tag g" }, "reversal watch"));
+  if (s.low_odds) t.push(el("span", { class: "tag r" }, "low odds, don't buy"));
+  if (s.kind === "revwatch") t.push(el("span", { class: "tag" + (s.low_odds ? "" : " g") }, "reversal watch"));
   if (s.kind === "rev") t.push(el("span", { class: "tag" }, "reversal"));
   if (s.stop_pct != null && s.stop_pct < 1.5) t.push(el("span", { class: "tag a" }, "tight stop – check for a deal"));
   return t;
@@ -318,8 +321,7 @@ function render() {
     + (fresh > 30 ? " · no newer scan yet" : "");
   const earlyN = (data.breakouts || []).filter((s) => s.early).length;
   const brk = (data.breakouts || []).length - earlyN, paused = (data.paused_breakouts || []).length;
-  $("#n-buys").textContent = (data.dips || []).length + earlyN + (data.buys || []).length + (data.reversals || []).length
-    + (data.reversal_watch || []).length;
+  $("#n-buys").textContent = (data.dips || []).length + earlyN + (data.buys || []).length + [...(data.reversals || []), ...(data.reversal_watch || [])].filter((s) => !s.low_odds).length;
   $("#n-breakouts").textContent = brk || (paused ? paused : 0);
   $("#n-positions").textContent = (data.positions || []).length || (data.position_alerts || []).length;
   const tg = data.track && data.track.groups ? Object.values(data.track.groups) : [];
@@ -338,9 +340,10 @@ function renderBody() {
   const b = $("#body"); if (!b) return;
   let kids = [];
   if (tab === "buys") {
+    const calm = data.market && data.market.reversals_allowed === false;
     kids = [
       hitsList(),
-      (data.reversal_watch || []).length ? section("Reversal watch: buy-stops for the next session", data.reversal_watch, "") : null,
+      (data.reversal_watch || []).length && !calm ? section("Reversal watch: buy-stops for the next session", data.reversal_watch, "") : null,
       section("Buy the dip", data.dips || [], "No strong stocks on a sharp dip in this scan."),
       (data.more_dips || []).length ? section("More dips (not pushed)", data.more_dips, "") : null,
       section("Early buys, before the breakout", (data.breakouts || []).filter((s) => s.early),
@@ -348,6 +351,7 @@ function renderBody() {
       section("TREND buys, ranked by breakout odds", data.buys || [], "No new TREND buys in this scan."),
       (data.reversals || []).length || (data.market && !data.market.breakouts_allowed)
         ? section("Reversals confirmed at the close", data.reversals || [], "No stocks turning up from a pullback in this scan.") : null,
+      (data.reversal_watch || []).length && calm ? section("Reversal watch, market too calm: for information only", data.reversal_watch, "") : null,
       (data.more_reversal_watch || []).length ? section("Also close to a reversal (not pushed)", data.more_reversal_watch, "") : null,
       (data.more_reversals || []).length ? section("Also qualified reversals (not pushed)", data.more_reversals, "") : null,
       (data.more_buys || []).length ? section("Also qualified (not pushed)", data.more_buys, "") : null,
@@ -457,7 +461,7 @@ function resultsView() {
     + "stop, 4 ATR trail after +1R, 40-session limit). These are the scanner's results, not your own trades.")];
   out.push(el("h2", {}, "By signal type"));
   for (const [k, g] of Object.entries(t.groups))
-    out.push(statBlock(k, g, k.startsWith("TREND") ? bt.trend : k.startsWith("Reversal watch") ? bt.revwatch : k.startsWith("Reversal") ? bt.rev : k.startsWith("Early") ? bt.early : k.startsWith("Buy the dip") ? bt.dip : bt.coil));
+    out.push(statBlock(k, g, k.startsWith("TREND") ? bt.trend : k.startsWith("Reversal watch, calm") ? bt.revwatch_calm : k.startsWith("Reversal watch") ? bt.revwatch : k.startsWith("Reversal") ? bt.rev : k.startsWith("Early") ? bt.early : k.startsWith("Buy the dip") ? bt.dip : bt.coil));
   if (t.trend_by_odds && Object.keys(t.trend_by_odds).length) {
     out.push(el("h2", {}, "TREND by breakout odds (backtest: higher odds did better)"));
     for (const [k, g] of Object.entries(t.trend_by_odds)) out.push(statBlock(k, g, null));
@@ -507,7 +511,10 @@ function detail(s) {
     add("Last report", `${s.earnings_since} sessions ago, ${s.earnings_surprise_pct > 0 ? "+" : ""}${fmt(s.earnings_surprise_pct, 0)}% surprise`);
   add("Prices as of", s.asof);
 
-  const plan = s.kind === "dip"
+  const plan = s.low_odds
+    ? [el("b", {}, "Don't buy: the market is too calm for this signal"), el("br"),
+       "When SPY's average daily range is under 1.75%, only about 3 in 10 of these won over the last 3 years, and they lost money overall. Shown for information only."]
+    : s.kind === "dip"
     ? [el("b", {}, "Buy the dip plan"), el("br"),
        `1. Limit buy ${s.shares} shares at ${fmt(s.entry_limit)}, next session only. About 4 in 10 fill.`, el("br"),
        `2. If it fills, from the next session: limit sell at ${fmt(s.sell_limit)} (+${fmt(s.gain_pct, 1)}%).`, el("br"),
@@ -520,7 +527,7 @@ function detail(s) {
        "2. It fills only during market hours, and only if the price gets there. About 6 in 10 do.", el("br"),
        `3. If it fills: stop ${fmt(s.stop)} (${fmt(s.stop_pct, 1)}% under the trigger). Start trailing (4 ATR) once it reaches ${fmt(s.trail_from)}.`, el("br"),
        "4. Not filled: let it expire and check the new list tonight.", el("br"),
-       "Tested about the same as buying after the close confirms it: 53% won, +0.28R per trade over the last 3 years, in weak markets only."]
+       "Only sent when the market is weak and swinging (SPY daily range 1.75%+): 60% won before 2024 and 73% in the last 3 years, mostly in a few sharp rebounds."]
     : s.kind === "rev"
     ? [el("b", {}, "Reversal plan (" + (s.rule || "") + ")"), el("br"),
        `Buy at the next open, limit ${fmt(s.entry_limit)} (skip if it opens higher).`, el("br"),
