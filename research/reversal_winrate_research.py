@@ -129,6 +129,29 @@ def main():
     print("--- by year, current exit / sell all +1R")
     for y, g in X.groupby(X["date"].dt.year):
         print(f"  {y} {st(g)}| {st(g, 'sell all +1R')}")
+    print("--- market gates: price swing of SPY (ATR / price) the night before")
+    for th in (.012, .015, .0175, .0194, .022):
+        for lab, q in ((f"SPY ATR <  {th:.2%}", lambda g: g["spy_atr"] < th), (f"SPY ATR >= {th:.2%}", lambda g: g["spy_atr"] >= th)):
+            for x in ("current", "sell all +1R"):
+                print(f"  {lab} {x:<13}{st(old[q(old)], x)}| {st(new[q(new)], x)}")
+    print("--- inside / outside the 1.94% gate, does anything about the stock help?")
+    for lab, m in (("calm", X["spy_atr"] < .0194), ("volatile", X["spy_atr"] >= .0194)):
+        for f, c in (("atr_pct", .0527), ("stop_pct", .152), ("below_high", .211), ("rs_6m", .537), ("higher_low_by", .547)):
+            for side, q in (("above", X[f] > c), ("below", X[f] <= c)):
+                g = X[m & q]
+                print(f"  {lab:<9}{f:<14}{side} {c:<6}{st(g[g['date'] < split])}| {st(g[g['date'] >= split])}")
+    print("--- every weak spell (a new one after 30+ days without a trade)")
+    dd = np.sort(X["date"].unique())
+    ep = pd.Series((np.diff(dd, prepend=dd[0]) > np.timedelta64(30, "D")).cumsum(), index=dd)
+    X["ep"] = X["date"].map(ep)
+    for (e, v), g in X.groupby(["ep", X["spy_atr"] >= .0194]):
+        r = g["current"]
+        print(f"  {g['date'].min().date()} to {g['date'].max().date()} {'VOLATILE' if v else 'calm    '} n{len(g):>5} on {g['date'].nunique():>3} days "
+              f"win {(r > 0).mean():4.0%} {r.mean():+.2f}R | +1R exit win {(g['sell all +1R'] > 0).mean():4.0%} {g['sell all +1R'].mean():+.2f}R")
+    m = spy.iloc[-1]
+    print(f"--- today {spy.index[-1].date()}: SPY ATR {m['atr'] / m['close']:.2%}, vs 200-day {m['close'] / m['ema200'] - 1:+.2%}, "
+          f"vs 20-day {m['close'] / m['ema20'] - 1:+.2%}, weak={bool(weak.iloc[-1])}, last 10 ATR%: "
+          + " ".join(f"{v:.2%}" for v in (spy["atr"] / spy["close"]).tail(10)))
     print("END")
 
 
