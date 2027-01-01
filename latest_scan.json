@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-31T21:50:09+00:00",
+ "generated_at": "2027-01-01T21:48:04+00:00",
  "data_date": "2026-12-31",
  "universe": "all",
- "scanned": 1722,
+ "scanned": 1724,
  "pushed": true,
  "market": {
   "reversals_allowed": false,
@@ -17,66 +17,37 @@
  },
  "dips": [],
  "more_dips": [],
- "buys": [
-  {
-   "symbol": "AHR",
-   "kind": "buy",
-   "watchlist": false,
-   "asof": "2026-12-31",
-   "close": 63.63,
-   "adx": 27.0,
-   "rsi": 58.0,
-   "score": 3.0,
-   "vol_ratio": 0.6,
-   "high60": 66.74,
-   "dist_to_high_pct": 4.7,
-   "odds_breakout": 0.331,
-   "odds_2r": 0.106,
-   "days_to_cover": 10.6,
-   "earnings_next": "2027-02-25",
-   "earnings_in_sessions": 41,
-   "earnings_since": 39,
-   "earnings_surprise_pct": -16.8,
-   "young": false,
-   "bars": 728,
-   "entry_limit": 64.26,
-   "stop": 61.73,
-   "rr": 1.6,
-   "trail_from": 65.53,
-   "fresh_breakout": false,
-   "stop_pct": 3.0
-  },
-  {
-   "symbol": "WELL",
-   "kind": "buy",
-   "watchlist": false,
-   "asof": "2026-12-31",
-   "close": 257.01,
-   "adx": 24.0,
-   "rsi": 54.0,
-   "score": 3.0,
-   "vol_ratio": 0.9,
-   "high60": 267.67,
-   "dist_to_high_pct": 4.0,
-   "odds_breakout": 0.366,
-   "odds_2r": 0.139,
-   "days_to_cover": 5.3,
-   "earnings_next": "2027-02-09",
-   "earnings_in_sessions": 29,
-   "earnings_since": 47,
-   "earnings_surprise_pct": -6.1,
-   "young": false,
-   "bars": 753,
-   "entry_limit": 259.3,
-   "stop": 250.14,
-   "rr": 1.6,
-   "trail_from": 263.88,
-   "fresh_breakout": false,
-   "stop_pct": 2.7
-  }
- ],
+ "buys": [],
  "breakouts": [],
  "more_buys": [
+  {
+   "symbol": "ARGX",
+   "kind": "buy",
+   "watchlist": false,
+   "asof": "2026-12-31",
+   "close": 1149.43,
+   "adx": 36.0,
+   "rsi": 63.0,
+   "score": 3.0,
+   "vol_ratio": 0.4,
+   "high60": 1215.28,
+   "dist_to_high_pct": 5.4,
+   "odds_breakout": 0.278,
+   "odds_2r": 0.231,
+   "days_to_cover": 6.0,
+   "earnings_next": "2027-02-25",
+   "earnings_in_sessions": 40,
+   "earnings_since": 50,
+   "earnings_surprise_pct": 128.0,
+   "young": false,
+   "bars": 753,
+   "entry_limit": 1161.6,
+   "stop": 1112.91,
+   "rr": 1.8,
+   "trail_from": 1185.95,
+   "fresh_breakout": false,
+   "stop_pct": 3.2
+  },
   {
    "symbol": "GXO",
    "kind": "buy",
@@ -170,7 +141,7 @@
    "adx": 32.0,
    "rsi": 57.0,
    "score": 3.0,
-   "vol_ratio": 0.5,
+   "vol_ratio": 0.6,
    "high60": 230.87,
    "dist_to_high_pct": 8.1,
    "odds_breakout": null,
@@ -226,7 +197,7 @@
    "adx": 24.0,
    "rsi": 56.0,
    "score": 3.0,
-   "vol_ratio": 1.0,
+   "vol_ratio": 1.1,
    "high60": 770.68,
    "dist_to_high_pct": 8.8,
    "odds_breakout": null,
@@ -510,7 +481,7 @@
    "adx": 21.0,
    "rsi": 59.0,
    "score": 0.0,
-   "vol_ratio": 2.6,
+   "vol_ratio": 2.8,
    "high60": 27.8,
    "dist_to_high_pct": 26.5,
    "odds_breakout": null,
@@ -684,7 +655,7 @@
    "high60": 126.92,
    "dist_to_high_pct": 1.7,
    "odds_breakout": 0.885,
-   "odds_2r": 0.249,
+   "odds_2r": 0.25,
    "days_to_cover": 1.4,
    "earnings_next": "2027-02-11",
    "earnings_in_sessions": 31,
@@ -739,8 +710,8 @@
    "vol_ratio": 0.4,
    "high60": 133.97,
    "dist_to_high_pct": 2.3,
-   "odds_breakout": 0.779,
-   "odds_2r": 0.265,
+   "odds_breakout": 0.78,
+   "odds_2r": 0.266,
    "days_to_cover": 4.4,
    "earnings_next": "2027-02-09",
    "earnings_in_sessions": 29,
@@ -750,7 +721,7 @@
    "bars": 405,
    "buy_stop": 134.1,
    "stop": 121.04,
-   "trail_from": 147.16,
+   "trail_from": 147.17,
    "valid_sessions": 10,
    "early": false,
    "stop_pct": 9.7
@@ -820,10 +791,10 @@
    "adx": 14.0,
    "rsi": 57.0,
    "score": 2.0,
-   "vol_ratio": 0.6,
+   "vol_ratio": 0.7,
    "high60": 732.11,
    "dist_to_high_pct": 1.6,
-   "odds_breakout": 0.684,
+   "odds_breakout": 0.685,
    "odds_2r": 0.253,
    "days_to_cover": 3.2,
    "earnings_next": "2027-01-28",
@@ -907,8 +878,8 @@
    "vol_ratio": 0.7,
    "high60": 275.6,
    "dist_to_high_pct": 2.0,
-   "odds_breakout": 0.647,
-   "odds_2r": 0.151,
+   "odds_breakout": 0.648,
+   "odds_2r": 0.152,
    "days_to_cover": 3.0,
    "earnings_next": "2027-02-04",
    "earnings_in_sessions": 26,
@@ -1008,6 +979,34 @@
    "stop_pct": 7.8
   },
   {
+   "symbol": "WTW",
+   "kind": "coil",
+   "watchlist": false,
+   "asof": "2026-12-31",
+   "close": 351.32,
+   "adx": 15.0,
+   "rsi": 55.0,
+   "score": 2.0,
+   "vol_ratio": 0.5,
+   "high60": 360.86,
+   "dist_to_high_pct": 2.6,
+   "odds_breakout": 0.522,
+   "odds_2r": 0.172,
+   "days_to_cover": 4.0,
+   "earnings_next": "2027-02-04",
+   "earnings_in_sessions": 25,
+   "earnings_since": 45,
+   "earnings_surprise_pct": 1.2,
+   "young": false,
+   "bars": 753,
+   "buy_stop": 361.22,
+   "stop": 333.79,
+   "trail_from": 388.65,
+   "valid_sessions": 10,
+   "early": false,
+   "stop_pct": 7.6
+  },
+  {
    "symbol": "PTC",
    "kind": "coil",
    "watchlist": false,
@@ -1058,7 +1057,7 @@
    "bars": 753,
    "buy_stop": 88.09,
    "stop": 86.38,
-   "trail_from": 89.79,
+   "trail_from": 89.8,
    "valid_sessions": 10,
    "early": false,
    "stop_pct": 1.9
@@ -1085,7 +1084,7 @@
    "young": false,
    "bars": 753,
    "buy_stop": 327.72,
-   "stop": 323.11,
+   "stop": 323.1,
    "trail_from": 332.33,
    "valid_sessions": 10,
    "early": false,
@@ -1118,34 +1117,6 @@
    "valid_sessions": 10,
    "early": false,
    "stop_pct": 1.4
-  },
-  {
-   "symbol": "WTW",
-   "kind": "coil",
-   "watchlist": false,
-   "asof": "2026-12-31",
-   "close": 351.32,
-   "adx": 15.0,
-   "rsi": 54.0,
-   "score": 3.0,
-   "vol_ratio": 0.5,
-   "high60": 361.84,
-   "dist_to_high_pct": 2.9,
-   "odds_breakout": 0.492,
-   "odds_2r": 0.174,
-   "days_to_cover": 4.0,
-   "earnings_next": "2027-02-04",
-   "earnings_in_sessions": 25,
-   "earnings_since": 45,
-   "earnings_surprise_pct": 1.2,
-   "young": false,
-   "bars": 753,
-   "buy_stop": 362.2,
-   "stop": 334.67,
-   "trail_from": 389.73,
-   "valid_sessions": 10,
-   "early": false,
-   "stop_pct": 7.6
   },
   {
    "symbol": "EXPD",
@@ -1188,7 +1159,7 @@
    "high60": 290.34,
    "dist_to_high_pct": 3.8,
    "odds_breakout": 0.474,
-   "odds_2r": 0.169,
+   "odds_2r": 0.17,
    "days_to_cover": 3.3,
    "earnings_next": "2027-01-27",
    "earnings_in_sessions": 20,
@@ -1260,6 +1231,34 @@
    "stop_pct": 7.5
   },
   {
+   "symbol": "MO",
+   "kind": "coil",
+   "watchlist": false,
+   "asof": "2026-12-31",
+   "close": 76.61,
+   "adx": 12.0,
+   "rsi": 54.0,
+   "score": 3.0,
+   "vol_ratio": 0.7,
+   "high60": 79.16,
+   "dist_to_high_pct": 3.2,
+   "odds_breakout": 0.442,
+   "odds_2r": 0.132,
+   "days_to_cover": 5.3,
+   "earnings_next": "2027-01-28",
+   "earnings_in_sessions": 20,
+   "earnings_since": 45,
+   "earnings_surprise_pct": 0.9,
+   "young": false,
+   "bars": 753,
+   "buy_stop": 79.24,
+   "stop": 72.42,
+   "trail_from": 86.05,
+   "valid_sessions": 10,
+   "early": false,
+   "stop_pct": 8.6
+  },
+  {
    "symbol": "IBN",
    "kind": "coil",
    "watchlist": false,
@@ -1288,34 +1287,6 @@
    "stop_pct": 5.8
   },
   {
-   "symbol": "MO",
-   "kind": "coil",
-   "watchlist": false,
-   "asof": "2026-12-31",
-   "close": 76.61,
-   "adx": 12.0,
-   "rsi": 54.0,
-   "score": 3.0,
-   "vol_ratio": 0.7,
-   "high60": 79.16,
-   "dist_to_high_pct": 3.2,
-   "odds_breakout": 0.44,
-   "odds_2r": 0.131,
-   "days_to_cover": 5.4,
-   "earnings_next": "2027-01-28",
-   "earnings_in_sessions": 20,
-   "earnings_since": 45,
-   "earnings_surprise_pct": 0.9,
-   "young": false,
-   "bars": 753,
-   "buy_stop": 79.24,
-   "stop": 72.42,
-   "trail_from": 86.05,
-   "valid_sessions": 10,
-   "early": false,
-   "stop_pct": 8.6
-  },
-  {
    "symbol": "CTAS",
    "kind": "coil",
    "watchlist": false,
@@ -1327,7 +1298,7 @@
    "vol_ratio": 0.5,
    "high60": 232.93,
    "dist_to_high_pct": 3.1,
-   "odds_breakout": 0.435,
+   "odds_breakout": 0.436,
    "odds_2r": 0.134,
    "days_to_cover": 5.7,
    "earnings_next": "2027-03-24",
@@ -1352,10 +1323,10 @@
    "adx": 18.0,
    "rsi": 54.0,
    "score": 3.0,
-   "vol_ratio": 0.6,
+   "vol_ratio": 0.7,
    "high60": 75.44,
    "dist_to_high_pct": 3.7,
-   "odds_breakout": 0.431,
+   "odds_breakout": 0.432,
    "odds_2r": 0.121,
    "days_to_cover": 3.4,
    "earnings_next": "2027-02-09",
@@ -1411,7 +1382,7 @@
    "vol_ratio": 0.5,
    "high60": 296.66,
    "dist_to_high_pct": 3.8,
-   "odds_breakout": 0.422,
+   "odds_breakout": 0.423,
    "odds_2r": 0.133,
    "days_to_cover": 5.0,
    "earnings_next": "2027-02-17",
@@ -1421,8 +1392,8 @@
    "young": false,
    "bars": 753,
    "buy_stop": 296.96,
-   "stop": 267.83,
-   "trail_from": 326.09,
+   "stop": 267.82,
+   "trail_from": 326.1,
    "valid_sessions": 10,
    "early": false,
    "stop_pct": 9.8
@@ -1449,7 +1420,7 @@
    "young": false,
    "bars": 753,
    "buy_stop": 341.28,
-   "stop": 310.58,
+   "stop": 310.57,
    "trail_from": 371.99,
    "valid_sessions": 10,
    "early": false,
@@ -1579,7 +1550,7 @@
    "vol_ratio": 0.6,
    "high60": 248.94,
    "dist_to_high_pct": 3.5,
-   "odds_breakout": 0.357,
+   "odds_breakout": 0.358,
    "odds_2r": 0.135,
    "days_to_cover": 3.9,
    "earnings_next": "2027-02-03",
@@ -1590,7 +1561,7 @@
    "bars": 753,
    "buy_stop": 249.19,
    "stop": 230.1,
-   "trail_from": 268.28,
+   "trail_from": 268.29,
    "valid_sessions": 10,
    "early": false,
    "stop_pct": 7.7
@@ -1608,7 +1579,7 @@
    "high60": 178.24,
    "dist_to_high_pct": 3.1,
    "odds_breakout": 0.353,
-   "odds_2r": 0.204,
+   "odds_2r": 0.205,
    "days_to_cover": 3.8,
    "earnings_next": "2027-01-22",
    "earnings_in_sessions": 16,
@@ -1636,7 +1607,7 @@
    "high60": 120.65,
    "dist_to_high_pct": 3.3,
    "odds_breakout": 0.32,
-   "odds_2r": 0.161,
+   "odds_2r": 0.16,
    "days_to_cover": 4.5,
    "earnings_next": "2027-02-04",
    "earnings_in_sessions": 26,
@@ -1645,8 +1616,8 @@
    "young": false,
    "bars": 753,
    "buy_stop": 120.77,
-   "stop": 116.03,
-   "trail_from": 125.51,
+   "stop": 116.02,
+   "trail_from": 125.52,
    "valid_sessions": 10,
    "early": false,
    "stop_pct": 3.9
@@ -1663,7 +1634,7 @@
    "vol_ratio": 0.7,
    "high60": 68.79,
    "dist_to_high_pct": 3.9,
-   "odds_breakout": 0.318,
+   "odds_breakout": 0.319,
    "odds_2r": 0.172,
    "days_to_cover": 4.6,
    "earnings_next": "2027-02-11",
@@ -1768,6 +1739,35 @@
    "stop_pct": 8.8
   },
   {
+   "symbol": "DOX",
+   "kind": "revwatch",
+   "watchlist": false,
+   "asof": "2026-12-31",
+   "close": 46.8,
+   "adx": 23.0,
+   "rsi": 59.0,
+   "score": -1.0,
+   "vol_ratio": 0.7,
+   "high60": 63.8,
+   "dist_to_high_pct": 26.6,
+   "odds_breakout": null,
+   "odds_2r": null,
+   "days_to_cover": 4.8,
+   "earnings_next": "2027-02-03",
+   "earnings_in_sessions": 25,
+   "earnings_since": 42,
+   "earnings_surprise_pct": 0.1,
+   "young": false,
+   "bars": 753,
+   "low_odds": true,
+   "buy_stop": 46.93,
+   "entry_limit": 47.53,
+   "stop": 42.7,
+   "trail_from": 51.15,
+   "to_trigger_pct": 0.3,
+   "stop_pct": 9.0
+  },
+  {
    "symbol": "ADM",
    "kind": "revwatch",
    "watchlist": false,
@@ -1790,9 +1790,9 @@
    "bars": 753,
    "low_odds": true,
    "buy_stop": 63.04,
-   "entry_limit": 63.67,
+   "entry_limit": 63.68,
    "stop": 60.26,
-   "trail_from": 65.79,
+   "trail_from": 65.8,
    "to_trigger_pct": 0.3,
    "stop_pct": 4.4
   },
@@ -1805,12 +1805,12 @@
    "adx": 10.0,
    "rsi": 51.0,
    "score": 2.0,
-   "vol_ratio": 0.4,
+   "vol_ratio": 0.5,
    "high60": 73.54,
    "dist_to_high_pct": 16.3,
    "odds_breakout": null,
    "odds_2r": null,
-   "days_to_cover": 5.4,
+   "days_to_cover": 5.3,
    "earnings_next": "2027-02-03",
    "earnings_in_sessions": 24,
    "earnings_since": 45,
@@ -1824,35 +1824,6 @@
    "trail_from": 67.5,
    "to_trigger_pct": 0.4,
    "stop_pct": 9.2
-  },
-  {
-   "symbol": "MTDR",
-   "kind": "revwatch",
-   "watchlist": false,
-   "asof": "2026-12-31",
-   "close": 46.25,
-   "adx": 24.0,
-   "rsi": 48.0,
-   "score": -1.0,
-   "vol_ratio": 1.2,
-   "high60": 60.42,
-   "dist_to_high_pct": 23.4,
-   "odds_breakout": null,
-   "odds_2r": null,
-   "days_to_cover": 7.5,
-   "earnings_next": "2027-02-23",
-   "earnings_in_sessions": 39,
-   "earnings_since": 41,
-   "earnings_surprise_pct": 14.2,
-   "young": false,
-   "bars": 753,
-   "low_odds": true,
-   "buy_stop": 46.55,
-   "entry_limit": 47.22,
-   "stop": 41.99,
-   "trail_from": 51.09,
-   "to_trigger_pct": 0.6,
-   "stop_pct": 9.8
   },
   {
    "symbol": "CHRD",
@@ -1882,6 +1853,35 @@
    "trail_from": 142.0,
    "to_trigger_pct": 0.7,
    "stop_pct": 10.5
+  },
+  {
+   "symbol": "MTDR",
+   "kind": "revwatch",
+   "watchlist": false,
+   "asof": "2026-12-31",
+   "close": 46.25,
+   "adx": 24.0,
+   "rsi": 48.0,
+   "score": -1.0,
+   "vol_ratio": 1.2,
+   "high60": 60.42,
+   "dist_to_high_pct": 23.4,
+   "odds_breakout": null,
+   "odds_2r": null,
+   "days_to_cover": 7.5,
+   "earnings_next": "2027-02-23",
+   "earnings_in_sessions": 39,
+   "earnings_since": 41,
+   "earnings_surprise_pct": 14.2,
+   "young": false,
+   "bars": 753,
+   "low_odds": true,
+   "buy_stop": 46.62,
+   "entry_limit": 47.3,
+   "stop": 41.99,
+   "trail_from": 51.23,
+   "to_trigger_pct": 0.8,
+   "stop_pct": 9.9
   },
   {
    "symbol": "EQNR",
@@ -1936,8 +1936,8 @@
    "low_odds": true,
    "buy_stop": 99.71,
    "entry_limit": 101.49,
-   "stop": 87.51,
-   "trail_from": 111.89,
+   "stop": 87.5,
+   "trail_from": 111.9,
    "to_trigger_pct": 1.1,
    "stop_pct": 12.2
   },
@@ -1969,35 +1969,6 @@
    "trail_from": 67.31,
    "to_trigger_pct": 1.3,
    "stop_pct": 14.6
-  },
-  {
-   "symbol": "CVE",
-   "kind": "revwatch",
-   "watchlist": false,
-   "asof": "2026-12-31",
-   "close": 26.67,
-   "adx": 24.0,
-   "rsi": 48.0,
-   "score": -1.0,
-   "vol_ratio": 0.7,
-   "high60": 33.59,
-   "dist_to_high_pct": 20.6,
-   "odds_breakout": null,
-   "odds_2r": null,
-   "days_to_cover": 7.0,
-   "earnings_next": "2027-02-18",
-   "earnings_in_sessions": 35,
-   "earnings_since": 41,
-   "earnings_surprise_pct": 17.2,
-   "young": false,
-   "bars": 753,
-   "low_odds": true,
-   "buy_stop": 26.88,
-   "entry_limit": 27.18,
-   "stop": 24.8,
-   "trail_from": 28.94,
-   "to_trigger_pct": 0.7,
-   "stop_pct": 7.7
   }
  ],
  "more_reversal_watch": [
@@ -2029,6 +2000,35 @@
    "trail_from": 89.53,
    "to_trigger_pct": 1.3,
    "stop_pct": 8.3
+  },
+  {
+   "symbol": "CVE",
+   "kind": "revwatch",
+   "watchlist": false,
+   "asof": "2026-12-31",
+   "close": 26.67,
+   "adx": 24.0,
+   "rsi": 48.0,
+   "score": -1.0,
+   "vol_ratio": 0.7,
+   "high60": 33.59,
+   "dist_to_high_pct": 20.6,
+   "odds_breakout": null,
+   "odds_2r": null,
+   "days_to_cover": 7.0,
+   "earnings_next": "2027-02-18",
+   "earnings_in_sessions": 35,
+   "earnings_since": 41,
+   "earnings_surprise_pct": 17.2,
+   "young": false,
+   "bars": 753,
+   "low_odds": true,
+   "buy_stop": 26.89,
+   "entry_limit": 27.2,
+   "stop": 24.8,
+   "trail_from": 28.96,
+   "to_trigger_pct": 0.8,
+   "stop_pct": 7.7
   },
   {
    "symbol": "WCC",
@@ -2069,8 +2069,8 @@
    "rsi": 41.0,
    "score": -2.0,
    "vol_ratio": 0.5,
-   "high60": 676.84,
-   "dist_to_high_pct": 31.1,
+   "high60": 676.41,
+   "dist_to_high_pct": 31.0,
    "odds_breakout": null,
    "odds_2r": null,
    "days_to_cover": 3.9,
@@ -2083,8 +2083,8 @@
    "low_odds": true,
    "buy_stop": 474.58,
    "entry_limit": 485.21,
-   "stop": 439.15,
-   "trail_from": 509.99,
+   "stop": 438.87,
+   "trail_from": 510.27,
    "to_trigger_pct": 1.8,
    "stop_pct": 7.5
   },
@@ -2205,6 +2205,35 @@
    "stop_pct": 8.1
   },
   {
+   "symbol": "PRIM",
+   "kind": "revwatch",
+   "watchlist": false,
+   "asof": "2026-12-31",
+   "close": 74.97,
+   "adx": 12.0,
+   "rsi": 60.0,
+   "score": -1.0,
+   "vol_ratio": 0.9,
+   "high60": 87.76,
+   "dist_to_high_pct": 14.6,
+   "odds_breakout": null,
+   "odds_2r": null,
+   "days_to_cover": 5.6,
+   "earnings_next": "2027-02-22",
+   "earnings_in_sessions": 38,
+   "earnings_since": 41,
+   "earnings_surprise_pct": 53.4,
+   "young": false,
+   "bars": 753,
+   "low_odds": true,
+   "buy_stop": 76.55,
+   "entry_limit": 78.27,
+   "stop": 67.0,
+   "trail_from": 86.07,
+   "to_trigger_pct": 2.1,
+   "stop_pct": 12.5
+  },
+  {
    "symbol": "STNG",
    "kind": "revwatch",
    "watchlist": false,
@@ -2271,7 +2300,7 @@
    "adx": 15.0,
    "rsi": 47.0,
    "score": -2.0,
-   "vol_ratio": 0.6,
+   "vol_ratio": 0.7,
    "high60": 174.13,
    "dist_to_high_pct": 14.0,
    "odds_breakout": null,
@@ -2290,64 +2319,6 @@
    "trail_from": 159.76,
    "to_trigger_pct": 1.2,
    "stop_pct": 5.5
-  },
-  {
-   "symbol": "KEX",
-   "kind": "revwatch",
-   "watchlist": false,
-   "asof": "2026-12-31",
-   "close": 127.67,
-   "adx": 18.0,
-   "rsi": 49.0,
-   "score": -1.0,
-   "vol_ratio": 0.7,
-   "high60": 147.98,
-   "dist_to_high_pct": 13.7,
-   "odds_breakout": null,
-   "odds_2r": null,
-   "days_to_cover": 5.5,
-   "earnings_next": "2027-01-28",
-   "earnings_in_sessions": 20,
-   "earnings_since": 46,
-   "earnings_surprise_pct": 5.8,
-   "young": false,
-   "bars": 753,
-   "low_odds": true,
-   "buy_stop": 129.22,
-   "entry_limit": 130.83,
-   "stop": 121.65,
-   "trail_from": 136.78,
-   "to_trigger_pct": 1.2,
-   "stop_pct": 5.9
-  },
-  {
-   "symbol": "SU",
-   "kind": "revwatch",
-   "watchlist": false,
-   "asof": "2026-12-31",
-   "close": 68.85,
-   "adx": 16.0,
-   "rsi": 57.0,
-   "score": 1.0,
-   "vol_ratio": 0.4,
-   "high60": 79.7,
-   "dist_to_high_pct": 13.6,
-   "odds_breakout": null,
-   "odds_2r": null,
-   "days_to_cover": 2.9,
-   "earnings_next": "2027-02-02",
-   "earnings_in_sessions": 24,
-   "earnings_since": 41,
-   "earnings_surprise_pct": 12.3,
-   "young": false,
-   "bars": 753,
-   "low_odds": true,
-   "buy_stop": 69.58,
-   "entry_limit": 70.33,
-   "stop": 62.79,
-   "trail_from": 76.36,
-   "to_trigger_pct": 1.1,
-   "stop_pct": 9.7
   },
   {
    "symbol": "HALO",
@@ -2377,6 +2348,64 @@
    "trail_from": 108.56,
    "to_trigger_pct": 1.1,
    "stop_pct": 4.3
+  },
+  {
+   "symbol": "KEX",
+   "kind": "revwatch",
+   "watchlist": false,
+   "asof": "2026-12-31",
+   "close": 127.67,
+   "adx": 18.0,
+   "rsi": 49.0,
+   "score": -1.0,
+   "vol_ratio": 0.7,
+   "high60": 147.98,
+   "dist_to_high_pct": 13.7,
+   "odds_breakout": null,
+   "odds_2r": null,
+   "days_to_cover": 5.5,
+   "earnings_next": "2027-01-28",
+   "earnings_in_sessions": 20,
+   "earnings_since": 46,
+   "earnings_surprise_pct": 5.8,
+   "young": false,
+   "bars": 753,
+   "low_odds": true,
+   "buy_stop": 129.23,
+   "entry_limit": 130.84,
+   "stop": 121.65,
+   "trail_from": 136.79,
+   "to_trigger_pct": 1.2,
+   "stop_pct": 5.9
+  },
+  {
+   "symbol": "SU",
+   "kind": "revwatch",
+   "watchlist": false,
+   "asof": "2026-12-31",
+   "close": 68.85,
+   "adx": 16.0,
+   "rsi": 57.0,
+   "score": 1.0,
+   "vol_ratio": 0.4,
+   "high60": 79.7,
+   "dist_to_high_pct": 13.6,
+   "odds_breakout": null,
+   "odds_2r": null,
+   "days_to_cover": 2.9,
+   "earnings_next": "2027-02-02",
+   "earnings_in_sessions": 24,
+   "earnings_since": 41,
+   "earnings_surprise_pct": 12.3,
+   "young": false,
+   "bars": 753,
+   "low_odds": true,
+   "buy_stop": 69.59,
+   "entry_limit": 70.34,
+   "stop": 62.79,
+   "trail_from": 76.37,
+   "to_trigger_pct": 1.1,
+   "stop_pct": 9.8
   }
  ],
  "reversal_live": [],
@@ -2385,7 +2414,7 @@
  "positions": [],
  "skipped_for_earnings": [],
  "recently_alerted": [
-  "ARGX",
+  "AHR",
   "ARMK",
   "AXGN",
   "BIIB",
@@ -2412,6 +2441,7 @@
   "TSN",
   "VRSK",
   "WAT",
+  "WELL",
   "YUMC"
  ],
  "notes": [
@@ -2519,10 +2549,10 @@
     "hit_2r": 0.0
    },
    "Reversal watch, calm market (not sent)": {
-    "signals": 10,
+    "signals": 11,
     "filled": 0,
     "open": 0,
-    "waiting": 10,
+    "waiting": 11,
     "closed": 0,
     "fill_rate": null,
     "win_rate": null,
@@ -2678,7 +2708,9 @@
     "status": "waiting",
     "stop": 147.297,
     "max_entry": 165.1959,
-    "rule": "higher low + new 10-day high"
+    "rule": "higher low + new 10-day high",
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "WTW-coil-2026-12-31",
@@ -2695,7 +2727,9 @@
     "watchlist": false,
     "status": "waiting",
     "trigger": 362.2018,
-    "stop": 334.6703
+    "stop": 334.6703,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "WMB-coil-2026-12-31",
@@ -2712,7 +2746,9 @@
     "watchlist": false,
     "status": "waiting",
     "trigger": 75.5149,
-    "stop": 68.5724
+    "stop": 68.5724,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "WELL-trend-2026-12-31",
@@ -2730,7 +2766,9 @@
     "status": "waiting",
     "stop": 250.1368,
     "max_entry": 259.3011,
-    "target": 267.67
+    "target": 267.67,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "VNOM-rev-2026-12-31",
@@ -2748,7 +2786,9 @@
     "status": "waiting",
     "stop": 37.616,
     "max_entry": 40.888,
-    "rule": "higher low + new 10-day high"
+    "rule": "higher low + new 10-day high",
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "TMO-coil-2026-12-31",
@@ -2765,7 +2805,9 @@
     "watchlist": false,
     "status": "waiting",
     "trigger": 732.8421,
-    "stop": 691.6129
+    "stop": 691.6129,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "SYNA-coil-2026-12-31",
@@ -2782,7 +2824,9 @@
     "watchlist": false,
     "status": "waiting",
     "trigger": 120.7707,
-    "stop": 116.0348
+    "stop": 116.0348,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "SPGI-coil-2026-12-31",
@@ -2799,7 +2843,9 @@
     "watchlist": false,
     "status": "waiting",
     "trigger": 485.4393,
-    "stop": 445.3448
+    "stop": 445.3448,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "SCCO-rev-2026-12-31",
@@ -2817,7 +2863,9 @@
     "status": "waiting",
     "stop": 135.8376,
     "max_entry": 148.6447,
-    "rule": "higher low + new 10-day high"
+    "rule": "higher low + new 10-day high",
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "PBF-rev-2026-12-31",
@@ -2835,7 +2883,9 @@
     "status": "waiting",
     "stop": 53.521,
     "max_entry": 66.508,
-    "rule": "higher low + new 10-day high"
+    "rule": "higher low + new 10-day high",
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "MTDR-revwatch-2026-12-31",
@@ -2854,7 +2904,9 @@
     "trigger": 46.55,
     "stop": 41.9882,
     "valid": 1,
-    "max_entry": 47.2236
+    "max_entry": 47.2236,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "MPC-rev-2026-12-31",
@@ -2872,7 +2924,9 @@
     "status": "waiting",
     "stop": 334.1082,
     "max_entry": 384.8836,
-    "rule": "higher low + new 10-day high"
+    "rule": "higher low + new 10-day high",
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "MO-coil-2026-12-31",
@@ -2889,7 +2943,9 @@
     "watchlist": false,
     "status": "waiting",
     "trigger": 79.2377,
-    "stop": 72.4231
+    "stop": 72.4231,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "MBGL-coil-2026-12-31",
@@ -2906,7 +2962,9 @@
     "watchlist": false,
     "status": "waiting",
     "trigger": 25.8859,
-    "stop": 23.7329
+    "stop": 23.7329,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "LULU-revwatch-2026-12-31",
@@ -2925,7 +2983,9 @@
     "trigger": 99.71,
     "stop": 87.505,
     "valid": 1,
-    "max_entry": 101.4899
+    "max_entry": 101.4899,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "HBM-rev-2026-12-31",
@@ -2943,7 +3003,9 @@
     "status": "waiting",
     "stop": 17.8152,
     "max_entry": 20.8897,
-    "rule": "higher low + new 10-day high"
+    "rule": "higher low + new 10-day high",
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "GXO-trend-2026-12-31",
@@ -2961,7 +3023,9 @@
     "status": "waiting",
     "stop": 55.1545,
     "max_entry": 58.0952,
-    "target": 60.84
+    "target": 60.84,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "GDDY-revwatch-2026-12-31",
@@ -2980,7 +3044,9 @@
     "trigger": 106.79,
     "stop": 97.4351,
     "valid": 1,
-    "max_entry": 108.5497
+    "max_entry": 108.5497,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "FCX-rev-2026-12-31",
@@ -2998,7 +3064,9 @@
     "status": "waiting",
     "stop": 48.8098,
     "max_entry": 57.4203,
-    "rule": "higher low + new 10-day high"
+    "rule": "higher low + new 10-day high",
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "EQNR-revwatch-2026-12-31",
@@ -3017,7 +3085,28 @@
     "trigger": 39.91,
     "stop": 35.8817,
     "valid": 1,
-    "max_entry": 40.3365
+    "max_entry": 40.3365,
+    "bars_since": 0,
+    "new_high": null
+   },
+   {
+    "id": "DOX-revwatch-2026-12-31",
+    "symbol": "DOX",
+    "kind": "revwatch",
+    "group": "paused",
+    "signal_date": "2026-12-31",
+    "logged": "2027-01-01",
+    "close": 46.8,
+    "high60": 63.8,
+    "p_fill": null,
+    "p_win": null,
+    "dtc": 4.8,
+    "watchlist": false,
+    "status": "waiting",
+    "trigger": 46.9336,
+    "stop": 42.7005,
+    "valid": 1,
+    "max_entry": 47.5262
    },
    {
     "id": "DK-revwatch-2026-12-31",
@@ -3036,7 +3125,9 @@
     "trigger": 58.73,
     "stop": 50.131,
     "valid": 1,
-    "max_entry": 59.9181
+    "max_entry": 59.9181,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "DHR-coil-2026-12-31",
@@ -3053,7 +3144,9 @@
     "watchlist": false,
     "status": "waiting",
     "trigger": 240.9507,
-    "stop": 227.7862
+    "stop": 227.7862,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "CVE-revwatch-2026-12-31",
@@ -3072,7 +3165,9 @@
     "trigger": 26.88,
     "stop": 24.8026,
     "valid": 1,
-    "max_entry": 27.1849
+    "max_entry": 27.1849,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "CTSH-revwatch-2026-12-31",
@@ -3091,7 +3186,9 @@
     "trigger": 61.84,
     "stop": 56.1588,
     "valid": 1,
-    "max_entry": 62.7325
+    "max_entry": 62.7325,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "CTAS-coil-2026-12-31",
@@ -3108,7 +3205,9 @@
     "watchlist": false,
     "status": "waiting",
     "trigger": 233.1593,
-    "stop": 215.6694
+    "stop": 215.6694,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "CPAY-coil-2026-12-31",
@@ -3125,7 +3224,9 @@
     "watchlist": false,
     "status": "waiting",
     "trigger": 480.0095,
-    "stop": 444.2484
+    "stop": 444.2484,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "CHRD-revwatch-2026-12-31",
@@ -3144,7 +3245,9 @@
     "trigger": 128.55,
     "stop": 115.0753,
     "valid": 1,
-    "max_entry": 130.3094
+    "max_entry": 130.3094,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "CDW-coil-2026-12-31",
@@ -3161,7 +3264,9 @@
     "watchlist": false,
     "status": "waiting",
     "trigger": 191.5414,
-    "stop": 172.0785
+    "stop": 172.0785,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "CCI-coil-2026-12-31",
@@ -3178,7 +3283,9 @@
     "watchlist": false,
     "status": "waiting",
     "trigger": 92.4318,
-    "stop": 85.8494
+    "stop": 85.8494,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "BP-rev-2026-12-31",
@@ -3196,7 +3303,9 @@
     "status": "waiting",
     "stop": 40.4649,
     "max_entry": 44.8402,
-    "rule": "higher low + new 10-day high"
+    "rule": "higher low + new 10-day high",
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "BG-rev-2026-12-31",
@@ -3214,7 +3323,9 @@
     "status": "waiting",
     "stop": 85.6255,
     "max_entry": 92.3091,
-    "rule": "higher low + new 10-day high"
+    "rule": "higher low + new 10-day high",
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "AMZN-coil-2026-12-31",
@@ -3231,7 +3342,9 @@
     "watchlist": false,
     "status": "waiting",
     "trigger": 275.8756,
-    "stop": 250.6949
+    "stop": 250.6949,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "AMT-coil-2026-12-31",
@@ -3248,7 +3361,9 @@
     "watchlist": false,
     "status": "waiting",
     "trigger": 203.7845,
-    "stop": 189.858
+    "stop": 189.858,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "AHR-trend-2026-12-31",
@@ -3266,7 +3381,9 @@
     "status": "waiting",
     "stop": 61.7251,
     "max_entry": 64.265,
-    "target": 66.74
+    "target": 66.74,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "ADM-revwatch-2026-12-31",
@@ -3285,7 +3402,9 @@
     "trigger": 63.035,
     "stop": 60.2558,
     "valid": 1,
-    "max_entry": 63.6733
+    "max_entry": 63.6733,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "ACN-revwatch-2026-12-31",
@@ -3304,7 +3423,9 @@
     "trigger": 234.41,
     "stop": 208.5109,
     "valid": 1,
-    "max_entry": 238.6382
+    "max_entry": 238.6382,
+    "bars_since": 0,
+    "new_high": null
    },
    {
     "id": "XMTR-dip-2026-12-30",
@@ -3996,7 +4117,7 @@
     "r": -0.25,
     "stop_now": 73.4573,
     "hit_2r": false,
-    "max_r": 0.07
+    "max_r": 0.06
    },
    {
     "id": "EL-dip-2026-12-30",
@@ -5755,25 +5876,6 @@
     "stop_now": 48.9019,
     "hit_2r": false,
     "max_r": 0.52
-   },
-   {
-    "id": "SOLS-coil-2026-12-24",
-    "symbol": "SOLS",
-    "kind": "coil",
-    "group": "extra",
-    "signal_date": "2026-12-24",
-    "logged": "2026-12-24",
-    "close": 71.93,
-    "high60": 74.66,
-    "p_fill": 0.596,
-    "p_win": 0.26,
-    "dtc": 4.1,
-    "watchlist": false,
-    "status": "waiting",
-    "trigger": 74.7347,
-    "stop": 66.1768,
-    "bars_since": 4,
-    "new_high": null
    }
   ]
  }

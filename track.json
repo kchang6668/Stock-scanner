@@ -693,7 +693,7 @@
    "r": -0.25,
    "stop_now": 121.5161,
    "hit_2r": false,
-   "max_r": 0.12
+   "max_r": 0.11
   },
   {
    "id": "GEO-coil-2026-12-14",
@@ -872,7 +872,7 @@
    "entry": 272.3361,
    "risk": 10.7733,
    "r": 0.97,
-   "stop_now": 266.2838,
+   "stop_now": 266.2767,
    "hit_2r": false,
    "max_r": 1.61
   },
@@ -1141,10 +1141,10 @@
    "bars_since": 10,
    "new_high": true,
    "entry_date": "2026-12-17",
-   "entry": 187.8739,
+   "entry": 187.8097,
    "risk": 6.8575,
-   "r": 1.28,
-   "stop_now": 185.7646,
+   "r": 1.29,
+   "stop_now": 185.7011,
    "hit_2r": true,
    "max_r": 2.25
   },
@@ -1440,7 +1440,7 @@
    "entry": 51.5858,
    "risk": 1.6218,
    "r": 1.01,
-   "stop_now": 50.8641,
+   "stop_now": 50.8655,
    "hit_2r": false,
    "max_r": 1.62
   },
@@ -2736,9 +2736,9 @@
    "bars_since": 8,
    "new_high": null,
    "entry_date": "2026-12-21",
-   "entry": 115.4577,
+   "entry": 115.31,
    "risk": 3.5909,
-   "r": 0.14,
+   "r": 0.18,
    "stop_now": 111.8591,
    "hit_2r": false,
    "max_r": 0.86
@@ -2793,7 +2793,7 @@
    "entry": 575.3275,
    "risk": 13.5499,
    "r": 0.86,
-   "stop_now": 564.4843,
+   "stop_now": 564.483,
    "hit_2r": false,
    "max_r": 1.3
   },
@@ -3139,7 +3139,7 @@
    "entry": 370.265,
    "risk": 11.024,
    "r": 0.96,
-   "stop_now": 360.4781,
+   "stop_now": 360.4538,
    "hit_2r": false,
    "max_r": 1.33
   },
@@ -3247,7 +3247,7 @@
    "entry": 241.7408,
    "risk": 6.581,
    "r": 1.26,
-   "stop_now": 237.9353,
+   "stop_now": 237.9345,
    "hit_2r": false,
    "max_r": 1.61
   },
@@ -3628,7 +3628,7 @@
    "entry": 125.0625,
    "risk": 2.8806,
    "r": 0.7,
-   "stop_now": 123.3414,
+   "stop_now": 123.3386,
    "hit_2r": false,
    "max_r": 1.77
   },
@@ -3871,7 +3871,7 @@
    "entry": 317.4286,
    "risk": 10.1522,
    "r": 1.17,
-   "stop_now": 314.0214,
+   "stop_now": 314.0228,
    "hit_2r": false,
    "max_r": 1.84
   },
@@ -4145,7 +4145,7 @@
    "entry": 300.9904,
    "risk": 11.8867,
    "r": 0.63,
-   "stop_now": 290.9105,
+   "stop_now": 290.9076,
    "hit_2r": false,
    "max_r": 1.28
   },
@@ -4253,7 +4253,7 @@
    "entry": 47.6438,
    "risk": 1.6999,
    "r": 0.89,
-   "stop_now": 46.6617,
+   "stop_now": 46.6631,
    "hit_2r": false,
    "max_r": 1.49
   },
@@ -5385,9 +5385,9 @@
    "bars_since": 8,
    "new_high": null,
    "entry_date": "2026-12-21",
-   "entry": 73.4067,
+   "entry": 73.3291,
    "risk": 11.9151,
-   "r": 0.13,
+   "r": 0.14,
    "stop_now": 60.6549,
    "hit_2r": false,
    "max_r": 0.27
@@ -6119,9 +6119,9 @@
    "bars_since": 7,
    "new_high": null,
    "entry_date": "2026-12-22",
-   "entry": 46.2031,
+   "entry": 45.6424,
    "risk": 3.7729,
-   "r": 0.16,
+   "r": 0.31,
    "stop_now": 42.3371,
    "hit_2r": false,
    "max_r": 0.34
@@ -6694,7 +6694,7 @@
    "r": 0.25,
    "stop_now": 28.7516,
    "hit_2r": false,
-   "max_r": 0.43
+   "max_r": 0.45
   },
   {
    "id": "NU-rev-2026-12-22",
@@ -9818,7 +9818,7 @@
    "r": -0.25,
    "stop_now": 73.4573,
    "hit_2r": false,
-   "max_r": 0.07
+   "max_r": 0.06
   },
   {
    "id": "KOD-dip-2026-12-30",
@@ -10698,7 +10698,9 @@
    "status": "waiting",
    "stop": 61.7251,
    "max_entry": 64.265,
-   "target": 66.74
+   "target": 66.74,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "WELL-trend-2026-12-31",
@@ -10716,7 +10718,9 @@
    "status": "waiting",
    "stop": 250.1368,
    "max_entry": 259.3011,
-   "target": 267.67
+   "target": 267.67,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "GXO-trend-2026-12-31",
@@ -10734,7 +10738,9 @@
    "status": "waiting",
    "stop": 55.1545,
    "max_entry": 58.0952,
-   "target": 60.84
+   "target": 60.84,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "BG-rev-2026-12-31",
@@ -10752,7 +10758,9 @@
    "status": "waiting",
    "stop": 85.6255,
    "max_entry": 92.3091,
-   "rule": "higher low + new 10-day high"
+   "rule": "higher low + new 10-day high",
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "BP-rev-2026-12-31",
@@ -10770,7 +10778,9 @@
    "status": "waiting",
    "stop": 40.4649,
    "max_entry": 44.8402,
-   "rule": "higher low + new 10-day high"
+   "rule": "higher low + new 10-day high",
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "FCX-rev-2026-12-31",
@@ -10788,7 +10798,9 @@
    "status": "waiting",
    "stop": 48.8098,
    "max_entry": 57.4203,
-   "rule": "higher low + new 10-day high"
+   "rule": "higher low + new 10-day high",
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "HBM-rev-2026-12-31",
@@ -10806,7 +10818,9 @@
    "status": "waiting",
    "stop": 17.8152,
    "max_entry": 20.8897,
-   "rule": "higher low + new 10-day high"
+   "rule": "higher low + new 10-day high",
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "MPC-rev-2026-12-31",
@@ -10824,7 +10838,9 @@
    "status": "waiting",
    "stop": 334.1082,
    "max_entry": 384.8836,
-   "rule": "higher low + new 10-day high"
+   "rule": "higher low + new 10-day high",
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "PBF-rev-2026-12-31",
@@ -10842,7 +10858,9 @@
    "status": "waiting",
    "stop": 53.521,
    "max_entry": 66.508,
-   "rule": "higher low + new 10-day high"
+   "rule": "higher low + new 10-day high",
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "SCCO-rev-2026-12-31",
@@ -10860,7 +10878,9 @@
    "status": "waiting",
    "stop": 135.8376,
    "max_entry": 148.6447,
-   "rule": "higher low + new 10-day high"
+   "rule": "higher low + new 10-day high",
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "VNOM-rev-2026-12-31",
@@ -10878,7 +10898,9 @@
    "status": "waiting",
    "stop": 37.616,
    "max_entry": 40.888,
-   "rule": "higher low + new 10-day high"
+   "rule": "higher low + new 10-day high",
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "XOM-rev-2026-12-31",
@@ -10896,7 +10918,9 @@
    "status": "waiting",
    "stop": 147.297,
    "max_entry": 165.1959,
-   "rule": "higher low + new 10-day high"
+   "rule": "higher low + new 10-day high",
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "CDW-coil-2026-12-31",
@@ -10913,7 +10937,9 @@
    "watchlist": false,
    "status": "waiting",
    "trigger": 191.5414,
-   "stop": 172.0785
+   "stop": 172.0785,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "TMO-coil-2026-12-31",
@@ -10930,7 +10956,9 @@
    "watchlist": false,
    "status": "waiting",
    "trigger": 732.8421,
-   "stop": 691.6129
+   "stop": 691.6129,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "AMZN-coil-2026-12-31",
@@ -10947,7 +10975,9 @@
    "watchlist": false,
    "status": "waiting",
    "trigger": 275.8756,
-   "stop": 250.6949
+   "stop": 250.6949,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "DHR-coil-2026-12-31",
@@ -10964,7 +10994,9 @@
    "watchlist": false,
    "status": "waiting",
    "trigger": 240.9507,
-   "stop": 227.7862
+   "stop": 227.7862,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "WTW-coil-2026-12-31",
@@ -10981,7 +11013,9 @@
    "watchlist": false,
    "status": "waiting",
    "trigger": 362.2018,
-   "stop": 334.6703
+   "stop": 334.6703,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "CPAY-coil-2026-12-31",
@@ -10998,7 +11032,9 @@
    "watchlist": false,
    "status": "waiting",
    "trigger": 480.0095,
-   "stop": 444.2484
+   "stop": 444.2484,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "MO-coil-2026-12-31",
@@ -11015,7 +11051,9 @@
    "watchlist": false,
    "status": "waiting",
    "trigger": 79.2377,
-   "stop": 72.4231
+   "stop": 72.4231,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "CTAS-coil-2026-12-31",
@@ -11032,7 +11070,9 @@
    "watchlist": false,
    "status": "waiting",
    "trigger": 233.1593,
-   "stop": 215.6694
+   "stop": 215.6694,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "WMB-coil-2026-12-31",
@@ -11049,7 +11089,9 @@
    "watchlist": false,
    "status": "waiting",
    "trigger": 75.5149,
-   "stop": 68.5724
+   "stop": 68.5724,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "CCI-coil-2026-12-31",
@@ -11066,7 +11108,9 @@
    "watchlist": false,
    "status": "waiting",
    "trigger": 92.4318,
-   "stop": 85.8494
+   "stop": 85.8494,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "AMT-coil-2026-12-31",
@@ -11083,7 +11127,9 @@
    "watchlist": false,
    "status": "waiting",
    "trigger": 203.7845,
-   "stop": 189.858
+   "stop": 189.858,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "SPGI-coil-2026-12-31",
@@ -11100,7 +11146,9 @@
    "watchlist": false,
    "status": "waiting",
    "trigger": 485.4393,
-   "stop": 445.3448
+   "stop": 445.3448,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "SYNA-coil-2026-12-31",
@@ -11117,7 +11165,9 @@
    "watchlist": false,
    "status": "waiting",
    "trigger": 120.7707,
-   "stop": 116.0348
+   "stop": 116.0348,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "MBGL-coil-2026-12-31",
@@ -11134,7 +11184,9 @@
    "watchlist": false,
    "status": "waiting",
    "trigger": 25.8859,
-   "stop": 23.7329
+   "stop": 23.7329,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "ACN-revwatch-2026-12-31",
@@ -11153,7 +11205,9 @@
    "trigger": 234.41,
    "stop": 208.5109,
    "valid": 1,
-   "max_entry": 238.6382
+   "max_entry": 238.6382,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "GDDY-revwatch-2026-12-31",
@@ -11172,7 +11226,9 @@
    "trigger": 106.79,
    "stop": 97.4351,
    "valid": 1,
-   "max_entry": 108.5497
+   "max_entry": 108.5497,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "ADM-revwatch-2026-12-31",
@@ -11191,7 +11247,9 @@
    "trigger": 63.035,
    "stop": 60.2558,
    "valid": 1,
-   "max_entry": 63.6733
+   "max_entry": 63.6733,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "CTSH-revwatch-2026-12-31",
@@ -11210,7 +11268,9 @@
    "trigger": 61.84,
    "stop": 56.1588,
    "valid": 1,
-   "max_entry": 62.7325
+   "max_entry": 62.7325,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "MTDR-revwatch-2026-12-31",
@@ -11229,7 +11289,9 @@
    "trigger": 46.55,
    "stop": 41.9882,
    "valid": 1,
-   "max_entry": 47.2236
+   "max_entry": 47.2236,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "CHRD-revwatch-2026-12-31",
@@ -11248,7 +11310,9 @@
    "trigger": 128.55,
    "stop": 115.0753,
    "valid": 1,
-   "max_entry": 130.3094
+   "max_entry": 130.3094,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "EQNR-revwatch-2026-12-31",
@@ -11267,7 +11331,9 @@
    "trigger": 39.91,
    "stop": 35.8817,
    "valid": 1,
-   "max_entry": 40.3365
+   "max_entry": 40.3365,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "LULU-revwatch-2026-12-31",
@@ -11286,7 +11352,9 @@
    "trigger": 99.71,
    "stop": 87.505,
    "valid": 1,
-   "max_entry": 101.4899
+   "max_entry": 101.4899,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "DK-revwatch-2026-12-31",
@@ -11305,7 +11373,9 @@
    "trigger": 58.73,
    "stop": 50.131,
    "valid": 1,
-   "max_entry": 59.9181
+   "max_entry": 59.9181,
+   "bars_since": 0,
+   "new_high": null
   },
   {
    "id": "CVE-revwatch-2026-12-31",
@@ -11324,7 +11394,28 @@
    "trigger": 26.88,
    "stop": 24.8026,
    "valid": 1,
-   "max_entry": 27.1849
+   "max_entry": 27.1849,
+   "bars_since": 0,
+   "new_high": null
+  },
+  {
+   "id": "DOX-revwatch-2026-12-31",
+   "symbol": "DOX",
+   "kind": "revwatch",
+   "group": "paused",
+   "signal_date": "2026-12-31",
+   "logged": "2027-01-01",
+   "close": 46.8,
+   "high60": 63.8,
+   "p_fill": null,
+   "p_win": null,
+   "dtc": 4.8,
+   "watchlist": false,
+   "status": "waiting",
+   "trigger": 46.9336,
+   "stop": 42.7005,
+   "valid": 1,
+   "max_entry": 47.5262
   }
  ]
 }
